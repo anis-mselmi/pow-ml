@@ -1,7 +1,7 @@
 # pow-ml — Status
 
 **Current phase:** Phase 1 — contract + rules, done
-**Released version:** `v0.1.0` (tag created locally; see push status below)
+**Released version:** `v0.1.0` (pushed to origin, tag `v0.1.0`)
 
 ## What works
 - Contract: `pow_ml/schemas.py`, `pow_ml/interface.py`, `pow_ml/events.py`.
@@ -12,10 +12,10 @@
 
 ## Not verified here
 - The `serve` CI job: `[serve]` resolves in `uv.lock` but was not installed locally (torch is large and C: has little free space). It has no serve code to test yet.
-- GitHub Actions has not run (see push status).
+- GitHub Actions had not been checked at the time of this release.
 
 ## Blocked / open
-- Push to `origin` status: see the commit report. The GitHub CLI (`gh`) is not installed, so the repo was created and used via plain `git`.
+- `gh` CLI is not installed; repo creation and pushes were done with plain `git`. Pushes to origin succeeded.
 - No model code exists yet; every answer is `source="rules"`.
 
 ## Open contract requests
