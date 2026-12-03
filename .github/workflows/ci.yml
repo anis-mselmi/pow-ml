@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (core + dev)
+        run: uv sync --locked --extra dev
+      - name: Ruff
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Mypy
+        run: uv run mypy
+      - name: Pytest (core, coverage gate 85%)
+        run: uv run pytest --cov=pow_ml --cov-report=term-missing
+      - name: No external AI API references
+        run: |
+          if grep -rInE "google\.generativeai|openai|anthropic|gemini" pow_ml tests --include='*.py' --exclude=test_no_external_ai.py; then
+            echo "External AI API reference found"; exit 1
+          fi
+
+  serve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (serve + dev)
+        run: uv sync --locked --extra dev --extra serve
+      - name: Pytest (serve, excluding slow benchmarks)
+        run: uv run pytest -m "not slow"
