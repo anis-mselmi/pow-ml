@@ -25,6 +25,20 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 - Golden tests reproduce the app's skills, difficulty and interests components for the three seed cases (Yasmine × React auth 82, Lucas × Spring API 94, Amina × ML inference 94), with each engineer's availability set so the effort fits.
 - 43 tests, `ruff` and `mypy --strict` clean, coverage 99% (gate 85%).
 
+## v0.2.0 — Data layer
+
+### Added
+- `data/synthetic.py`: deterministic generator (engineers, skills, challenges, quiz answers, impressions with session ids, submissions with rubric grades). Every row has `is_synthetic=True`. For pipeline tests only.
+- `data/extract.py`: read-only snapshot of app tables to Parquet with a `manifest.json` (row counts, per-file sha256, snapshot hash, `is_synthetic`). On PostgreSQL the transaction is set read-only and verified. `load_snapshot` rejects checksum mismatches.
+- `labels.py`: ranking grades 0 shown, 1 applied, 2 passed quiz, 3 accepted (`ranking_labels`); scorer labels from final rubric grades; skill labels from quiz answers.
+- `data/splits.py`: `time_split` (earliest rows train, latest test) and `session_time_split` (whole sessions, no straddling). Never random.
+
+### Contract changes
+- None. The event table is read by the extractor using the contract envelope column names; the app's `events` table is not confirmed yet (see STATUS.md, open items).
+
+### Tests
+- 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
+
 ## Unreleased
 
 - Workspace setup: repository, `CLAUDE.md`, `docs/BRIEF.md`, `STATUS.md`, `CHANGELOG.md`.
