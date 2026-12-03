@@ -147,7 +147,7 @@ class SkillIRT:
         delta = torch.tensor(self.difficulty_delta, dtype=torch.float64)
         prior = torch.tensor(self.question_prior, dtype=torch.float64)
         with torch.no_grad():
-            return _prob(theta_matrix, a_raw, delta, prior, tensors).numpy()
+            return np.asarray(_prob(theta_matrix, a_raw, delta, prior, tensors).numpy())
 
     def evaluate(
         self, answers: pd.DataFrame, levels: dict[str, dict[str, float]], default: float = 0.5

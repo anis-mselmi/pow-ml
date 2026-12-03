@@ -39,6 +39,12 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.3.2 — Core mypy fix
+
+### Fixed
+- `v0.3.1` fails the CI core job: without torch installed, `SkillIRT.predict_proba` returned `Any` and mypy --strict rejected it. Fixed with `np.asarray`. The `v0.3.1` tag is kept as-is on origin; use `v0.3.2`.
+- Verified on a fresh clone of origin: `uv sync --locked --extra dev --extra serve --extra train` then ruff, format, mypy and the full pytest (63 passed, coverage 96.5%). Also `uv sync --locked --extra dev`: mypy clean, pytest 43 passed with the train-only modules skipped.
+
 ## v0.3.1 — Packaging and CI fixes
 
 ### Fixed

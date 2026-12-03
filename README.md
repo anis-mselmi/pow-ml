@@ -2,7 +2,7 @@
 
 POW's own AI models: skill measurement, matching, ranking and review scoring.
 
-**Status (v0.3.1):** contract, `RulesPredictor`, the data layer and `pow-skill` (2PL IRT) are implemented and tested. `pow-skill` is trained only on synthetic data so far, so its metrics do not describe POW users. `pow-embed`, `pow-rank`, `pow-score`, serving and the registry are not released. Until a `ModelPredictor` exists, `RulesPredictor` is the only predictor and reports `source="rules"`.
+**Status (v0.3.2):** contract, `RulesPredictor`, the data layer and `pow-skill` (2PL IRT) are implemented and tested. `pow-skill` is trained only on synthetic data so far, so its metrics do not describe POW users. `pow-embed`, `pow-rank`, `pow-score`, serving and the registry are not released. Until a `ModelPredictor` exists, `RulesPredictor` is the only predictor and reports `source="rules"`.
 
 No external AI APIs are used anywhere in this package.
 
