@@ -1,7 +1,7 @@
 # pow-ml — Status
 
 **Current phase:** Phase 3 complete (`pow-skill`). Phase 4 (`pow-embed`) started and stopped at the owner's request; its WIP is not committed.
-**Released version:** `v0.3.2` (use this. `v0.3.0` is missing `pow_ml/models/skill_irt.py`; `v0.3.1` fails mypy in the core CI job).
+**Released version:** `v0.3.3` (use this. `v0.3.0` is missing `pow_ml/models/skill_irt.py`; `v0.3.1` fails mypy in the core CI job; `v0.3.2` fails `uv sync --locked`).
 
 ## What works (committed)
 - Contract: `pow_ml/schemas.py`, `pow_ml/interface.py`, `pow_ml/events.py`.

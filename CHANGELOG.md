@@ -39,6 +39,11 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.3.3 — Lockfile refresh
+
+### Fixed
+- `v0.3.2` bumped the package version without regenerating `uv.lock`, so `uv sync --locked` fails in CI (verified: exit 1, "lockfile records 0.3.1"). Lockfile regenerated. Use `v0.3.3`; `v0.3.1` and `v0.3.2` tags stay as published.
+
 ## v0.3.2 — Core mypy fix
 
 ### Fixed
