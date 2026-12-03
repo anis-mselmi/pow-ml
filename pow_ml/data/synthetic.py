@@ -120,25 +120,45 @@ def _challenges(rng: np.random.Generator, n: int, n_days: int) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _quiz_answers(rng: np.random.Generator, engineers: pd.DataFrame, skills: pd.DataFrame, n_days: int) -> pd.DataFrame:
+QUESTIONS_PER_SKILL = 12
+
+
+def _question_bank(rng: np.random.Generator) -> pd.DataFrame:
     rows = []
-    for eid, group in skills.groupby("engineer_id"):
-        for _, row in group.iterrows():
-            for q in range(int(rng.integers(3, 8))):
-                difficulty = int(rng.integers(1, 6))
-                p_correct = _sigmoid(0.9 * (int(row["level"]) - difficulty) + 0.5)
-                rows.append(
-                    {
-                        "engineer_id": eid,
-                        "question_id": f"syn-q-{eid}-{row['skill']}-{q}",
-                        "skill": row["skill"],
-                        "difficulty": difficulty,
-                        "correct": bool(rng.random() < p_correct),
-                        "time_ms": int(rng.integers(3_000, 90_000)),
-                        "answered_at": START + timedelta(days=int(rng.integers(0, n_days))),
-                        "is_synthetic": True,
-                    }
-                )
+    for skill in SKILLS:
+        for k in range(QUESTIONS_PER_SKILL):
+            rows.append(
+                {
+                    "question_id": f"syn-q-{skill.lower().replace(' ', '-')}-{k:02d}",
+                    "skill": skill,
+                    "difficulty": int(rng.integers(1, 6)),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def _quiz_answers(rng: np.random.Generator, engineers: pd.DataFrame, skills: pd.DataFrame, n_days: int) -> pd.DataFrame:
+    bank = _question_bank(rng)
+    rows = []
+    for _, row in skills.iterrows():
+        pool = bank[bank["skill"] == row["skill"]]
+        picks = rng.choice(len(pool), size=int(rng.integers(3, 8)), replace=False)
+        for idx in picks:
+            question = pool.iloc[int(idx)]
+            difficulty = int(question["difficulty"])
+            p_correct = _sigmoid(1.2 * (int(row["level"]) - difficulty) + 0.3)
+            rows.append(
+                {
+                    "engineer_id": row["engineer_id"],
+                    "question_id": question["question_id"],
+                    "skill": row["skill"],
+                    "difficulty": difficulty,
+                    "correct": bool(rng.random() < p_correct),
+                    "time_ms": int(rng.integers(3_000, 90_000)),
+                    "answered_at": START + timedelta(days=int(rng.integers(0, n_days))),
+                    "is_synthetic": True,
+                }
+            )
     return pd.DataFrame(rows)
 
 

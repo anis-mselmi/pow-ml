@@ -63,6 +63,10 @@ files = ["pow_ml", "tests"]
 module = ["lightgbm.*", "shap.*", "optuna.*", "sentence_transformers.*", "sklearn.*", "pyarrow.*", "polars.*", "huggingface_hub.*", "torch.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["pow_ml.models.*"]
+disallow_untyped_calls = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
