@@ -106,5 +106,9 @@ def test_match_impression_requires_score_in_unit_interval() -> None:
 
 
 def test_package_exposes_version_and_feature_schema() -> None:
-    assert __version__ == "0.1.0"
+    import tomllib
+    from pathlib import Path
+
+    project = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+    assert __version__ == project["project"]["version"]
     assert FEATURE_SCHEMA_VERSION == 1

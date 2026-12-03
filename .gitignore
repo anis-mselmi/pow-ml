@@ -10,5 +10,5 @@ dist/
 build/
 *.egg-info/
 data/snapshots/
-models/
+/models/
 .ipynb_checkpoints/

@@ -22,8 +22,8 @@ jobs:
         run: uv run ruff check . && uv run ruff format --check .
       - name: Mypy
         run: uv run mypy
-      - name: Pytest (core, coverage gate 85%)
-        run: uv run pytest --cov=pow_ml --cov-report=term-missing
+      - name: Pytest (core; train-only tests are skipped here)
+        run: uv run pytest --cov=pow_ml --cov-report=term-missing --cov-fail-under=0
       - name: No external AI API references
         run: |
           if grep -rInE "google\.generativeai|openai|anthropic|gemini" pow_ml tests --include='*.py' --exclude=test_no_external_ai.py; then
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install (serve + dev)
-        run: uv sync --locked --extra dev --extra serve
-      - name: Pytest (serve, excluding slow benchmarks)
-        run: uv run pytest -m "not slow"
+      - name: Install (dev + serve + train)
+        run: uv sync --locked --extra dev --extra train
+      - name: Pytest (full suite, coverage gate 85%, excluding slow benchmarks)
+        run: uv run pytest -m "not slow" --cov=pow_ml --cov-report=term-missing

@@ -39,7 +39,19 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
-## v0.3.0 — pow-skill (2PL IRT)
+## v0.3.1 — Packaging and CI fixes
+
+### Fixed
+- `.gitignore` had `models/`, which also ignored `pow_ml/models/`. `pow_ml/models/skill_irt.py` was never pushed, so **the `v0.3.0` tag on origin is incomplete and its tests cannot import `pow_ml.models`**. Use `v0.3.1`. The ignore rule is now `/models/` (repo-root artifacts only).
+- The package `__version__` and `pyproject.toml` still said `0.1.0` in the `v0.2.0` and `v0.3.0` tags. From `v0.3.1` they match the tag, and a test now reads `pyproject.toml` to enforce it.
+- `uv.lock` was stale after adding `pandas-stubs`; `uv sync --locked` would have failed in CI. Regenerated.
+- CI core job (`--extra dev` only) no longer fails on train-only tests: `tests/conftest.py` skips the Phase 2 and Phase 3 modules when `sqlalchemy`, `pyarrow`, `torch` or `sklearn` are missing. The core job reports coverage without a gate.
+- CI serve job installs `--extra dev --extra train` (train includes serve) and runs the full suite with the 85% coverage gate.
+
+### Not changed
+- No model or metric changes since `v0.3.0`.
+
+## v0.3.0 — pow-skill (see v0.3.1: this tag is incomplete on origin) (2PL IRT)
 
 ### Added
 - `models/skill_irt.py`: 2PL item response model in PyTorch. Ability per (engineer, skill), discrimination `a = softplus(·)` and difficulty `b` per question, L2 on abilities and item offsets, early stopping on validation log-loss. Cold-start questions use the declared difficulty as the prior for `b`.
