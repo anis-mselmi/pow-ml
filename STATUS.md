@@ -1,15 +1,17 @@
 # pow-ml — Status
 
 **Current phase:** Phase 4 complete (`pow-embed`). Contract release v0.5.0 applied. Phase 5 (`pow-rank`) not started, per the owner.
-**Released version:** `v0.6.0` (serving layer). **Pin `v0.6.0` in the app when ready.** The app is on `v0.5.0`; v0.6.0 adds `pow_ml.serve.load_all` with no contract change. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
+**Released version:** `v0.7.0` (match impression sessions, pow-dev scale run). The app writes match impressions without `session_id` or `surface` until it adds them (migration notes in CHANGELOG). v0.6.0 added `pow_ml.serve.load_all`; pin `v0.7.0` once the app writes the new fields. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
 **Repo visibility:** this repo must stay **public**. The app's CI checks it out, and a private period made every app run fail.
 
-## Contract (v0.5.0)
-- `RubricScores`: `correctness, code_quality, problem_solving, testing, documentation, communication`, 0–100. `architecture` removed.
-- `MatchOut.features` (optional), filled by `RulesPredictor` with the four match features.
-- `SubmissionEvidence`: GitHub-derived counts optional (`int | None`).
-- `availability_hours_per_week` kept.
+## Contract (v0.7.0)
+- `RubricScores`: `correctness, code_quality, problem_solving, testing, documentation, communication`, 0–100. `architecture` removed (v0.5.0).
+- `MatchOut.features` (optional), filled by `RulesPredictor` with the four match features (v0.5.0).
+- `SubmissionEvidence`: GitHub-derived counts optional (`int | None`) (v0.5.0).
+- `availability_hours_per_week` kept (v0.5.0).
+- `match_impression` payload: `session_id` (UUID, one per request) and `surface` (`engineer_matches` | `recruiter_candidates`). Required when writing, optional when reading old events (v0.7.0).
 - `FEATURE_SCHEMA_VERSION = 1` (no feature changes).
+- **Future note for the app, not acted on:** pow-score will need `SELECT` on `submissions_evaluation` and `submissions_evidencecheck` when its gate opens. Those tables are not granted to `pow_ml_reader` today.
 
 ## What works
 - `RulesPredictor` (core deps only), passes the contract suite.
@@ -26,7 +28,7 @@
 - Extract (`scripts/extract_snapshot.py --include-synthetic`, 2026-12-04): 186,974 events, 60,000 quiz answers, 13,779 applications, 2,000 engineer profiles, 1,264 submissions, 600 challenges. 43.7 s, 6.7 MB Parquet. Manifest `is_synthetic: true`, snapshot hash `752cdf59…949be`.
 - Derived pow-skill answers (`scripts/derive_skill_answers.py`, from `quiz_answer` events): 60,000 rows, 1,452 engineers, hash `6ead1853…a075b`.
 - pow-skill on that snapshot (`scripts/train_skill.py --snapshot`, CPU, 97 s): 9,000 held-out answers. IRT log-loss 0.623 (95% CI 0.613–0.630), AUC 0.711. Rules log-loss 0.687, AUC 0.583. Base rate 0.689. Beats rules: yes. Artifact written locally to `D:\pow-models\pow-skill-scale-2026-12-04`, flagged synthetic, not published.
-- pow-embed on pow-dev: not run. The events have no session key, so impressions cannot be defined yet.
+- pow-embed on pow-dev: not run. Pre-v0.7.0 match impressions have no session key. Sessions for those rows can only be derived (actor and 30-minute gap), which is a proxy. The app will record `session_id` from v0.7.0 on.
 - Gate B stays closed: these numbers come from synthetic data and say nothing about real outcomes.
 
 ## Contract requests (from `pow/docs/CONTRACT_REQUESTS.md`, branch `v2`)
@@ -50,8 +52,8 @@
 - Not built yet: `explain.py` (SHAP reasons need pow-rank, Gate A) and the registry push/pull scripts (Phase 8). Hub download is implemented but not exercised against the network.
 
 ## Not done
-- Phase 5 (`pow-rank`), Phase 6 (`pow-score`), Phase 7 (serving, `ModelPredictor`, `load_all`, `explain.py`), Phase 8 (registry, `train_all.py`, `train.yml`), Phase 9 (docs, model cards).
-- No real POW data: no `DATABASE_URL`. The `events` table name is unconfirmed by the app.
+- Phase 5 (`pow-rank`, gated), Phase 6 (`pow-score`, gated), `explain.py` (needs pow-rank), Phase 8 (registry push and pull, `train_all.py`, `train.yml`), Phase 9 (docs, model cards).
+- No real pilot data. pow-dev holds synthetic data only (`seed_synthetic` defaults).
 - No Hugging Face push: no `HF_TOKEN`. Nothing published.
 
 ## CI

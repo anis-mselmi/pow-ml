@@ -1,8 +1,9 @@
 from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from pow_ml.schemas import RubricScores
 
@@ -26,12 +27,35 @@ class _Payload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+Surface = Literal["engineer_matches", "recruiter_candidates"]
+
+
 class MatchImpressionPayload(_Payload):
+    """Read model. session_id and surface are absent on events written before v0.7.0."""
+
     position: int = Field(ge=0)
     score: float = Field(ge=0.0, le=1.0)
     source: Literal["model", "rules"]
     model_version: str
     feature_snapshot: dict[str, float]
+    session_id: str | None = Field(default=None, min_length=1)
+    surface: Surface | None = None
+
+
+class MatchImpressionWritePayload(MatchImpressionPayload):
+    """Write model (v0.7.0+). A UUID session_id is shared by every impression in one /matches or /candidates list."""
+
+    session_id: str = Field(min_length=1)
+    surface: Surface
+
+    @field_validator("session_id")
+    @classmethod
+    def _uuid(cls, value: str) -> str:
+        try:
+            UUID(value)
+        except ValueError as exc:
+            raise ValueError("session_id must be a UUID") from exc
+        return value
 
 
 class ChallengeViewedPayload(_Payload):
@@ -121,9 +145,17 @@ class Event(BaseModel):
     payload: dict[str, Any]
 
 
-def validate_payload(event: Event) -> _Payload:
-    """Validate an event's payload against the model registered for its type; raises ValueError if invalid."""
-    model = PAYLOAD_MODELS[event.type]
+def validate_payload(event: Event, *, write: bool = False) -> _Payload:
+    """Validate an event's payload; raises ValueError if invalid.
+
+    Reading uses PAYLOAD_MODELS, which accepts pre-v0.7.0 match impressions. Writing a match impression
+    requires session_id and surface.
+    """
+    model = (
+        MatchImpressionWritePayload
+        if write and event.type is EventType.MATCH_IMPRESSION
+        else PAYLOAD_MODELS[event.type]
+    )
     try:
         return model.model_validate(event.payload)
     except ValidationError as exc:

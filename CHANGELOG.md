@@ -39,6 +39,30 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.7.0 — Session keys for match impressions, pow-dev scale run
+
+### Contract changes
+- `match_impression` payload gains `session_id` (a UUID, one per `/matches` or `/candidates` request, shared by every impression in that list) and `surface` (`"engineer_matches"` or `"recruiter_candidates"`).
+- Reading is lenient: `MatchImpressionPayload` accepts old events without either field (`session_id` and `surface` are `None`).
+- Writing is strict: `validate_payload(event, write=True)` uses `MatchImpressionWritePayload`, which requires both fields and a UUID session id.
+- `FEATURE_SCHEMA_VERSION = 1` (unchanged). No other payload changed.
+
+### Migration notes for the app (`pow`)
+- Before writing match impressions, add `session_id` (`uuid4()`, generated once per request) and `surface` to the payload in `backend/ai/services.py::_log_impressions`. Every impression in the same list must carry the same `session_id`.
+- Events already in the database have no session. They can still be read, and pow-ml derives a session for them only as a clearly marked fallback (see below).
+- Pin `v0.7.0` once the app writes the new fields. v0.6.0 keeps working unchanged.
+
+### Added
+- `pow_ml/data/sessions.py`: `impression_sessions` returns one row per impression with `session_id` and `session_source`. A recorded `session_id` is kept (`"recorded"`). For old events only, the fallback groups each actor's impressions into sessions split by gaps longer than 30 minutes, with ids starting `derived-` (`"derived"`). The fallback is a proxy and is not a recorded session.
+- `scripts/extract_snapshot.py` (`--include-synthetic` required) and `scripts/derive_skill_answers.py`: pow-dev extract and the pow-skill answers view.
+
+### Changed
+- `extract_snapshot` requires `include_synthetic`. The manifest records the label; the old hard-coded `False` is gone. A real-only extract raises `NotImplementedError` until the extract can filter synthetic rows.
+
+### Verification
+- Tests for the write and read rules, UUID and surface validation, recorded sessions, and derived sessions split on the 30-minute gap.
+- Extract tests: 13 passed in the D: environment before the version bump.
+
 ## v0.6.0 — Serving layer (contract request #5)
 
 ### Contract changes

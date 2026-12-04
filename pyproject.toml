@@ -1,6 +1,6 @@
 [project]
 name = "pow-ml"
-version = "0.6.0"
+version = "0.7.0"
 description = "POW's own AI models: skill measurement, matching, ranking and review scoring"
 readme = "README.md"
 license = { text = "MIT" }
