@@ -12,3 +12,4 @@ build/
 data/snapshots/
 /models/
 .ipynb_checkpoints/
+demo-models/
