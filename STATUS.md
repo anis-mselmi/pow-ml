@@ -2,7 +2,7 @@
 
 **Current phase:** Phase 4 complete (`pow-embed`). Contract release v0.5.0 applied. Phase 5 (`pow-rank`) not started, per the owner.
 **Released version:** `v0.7.1` (extractor uses the app's Django table names by default; contract request #7 closed). `v0.7.0`: match impression sessions, pow-dev scale run.
-**Idle:** per owner instruction, stay idle until the app reports Phase 7 done (Gate A). Nothing else is scheduled. The app writes match impressions without `session_id` or `surface` until it adds them (migration notes in CHANGELOG). v0.6.0 added `pow_ml.serve.load_all`; pin `v0.7.0` once the app writes the new fields. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
+**Gate A is open (2026-12-04):** the app finished Phase 7 (frontend on the API, merged to `pow` main in PR #3, CI green). Next: pow-rank on synthetic data only (features, LGBMRanker, time-based split, evaluation vs rules), then explain.py and pow-score. Code releases only; no model is published. The app writes match impressions without `session_id` or `surface` until it adds them (migration notes in CHANGELOG). v0.6.0 added `pow_ml.serve.load_all`; pin `v0.7.0` once the app writes the new fields. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
 **Repo visibility:** this repo must stay **public**. The app's CI checks it out, and a private period made every app run fail.
 
 ## Contract (v0.7.0)
@@ -45,7 +45,7 @@
 ## Phase 5 (pow-rank) gates — owner decision
 - **Gate A — build.** Unlocked when the app's Phase 7 is done (frontend on the server API, events flowing end to end). Then: build pow-rank code, features, training script, evaluation vs rules, and tests on **synthetic data only**. Release as a code release. **Do not publish any pow-rank model.**
 - **Gate B — train and publish.** Unlocked only by real pilot data: at least 300 labelled ranking outcomes (applied / passed / accepted) from real, non-synthetic users, read through the read-only snapshot. Publish only if pow-rank beats `RulesPredictor` on time-held-out NDCG@5.
-- **Current state:** app is at Phase 6 done; Phase 7 is next. **Gate A not reached. Phase 5 is idle.**
+- **Current state:** Gate A reached (app Phase 7 done, 2026-12-04). Phase 5 (pow-rank) starts on synthetic data. Gate B stays closed.
 
 ## Serving (v0.6.0)
 - `pow_ml.serve.load_all`: per-component loading and fallback. Components: skill, embed, rank, score. Rank and score are always rules until their gates open.
