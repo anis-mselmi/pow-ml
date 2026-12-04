@@ -29,3 +29,16 @@ def ndcg_at_k(relevance: np.ndarray, scores: np.ndarray, k: int) -> float:
     if relevance.shape[0] < 2:
         return float("nan")
     return float(ndcg_score(relevance.reshape(1, -1), scores.reshape(1, -1), k=k))
+
+
+def paired_bootstrap_ci(
+    treatment: np.ndarray, control: np.ndarray, samples: int = 2000, seed: int = 0, alpha: float = 0.05
+) -> tuple[float, float]:
+    """95% percentile bootstrap CI of mean(treatment - control) over paired units."""
+    if treatment.shape != control.shape or treatment.size == 0:
+        raise ValueError("paired arrays must be non-empty and the same length")
+    diff = treatment - control
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, diff.size, size=(samples, diff.size))
+    means = diff[idx].mean(axis=1)
+    return float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))

@@ -80,6 +80,7 @@ def _engineers(rng: np.random.Generator, n: int) -> tuple[pd.DataFrame, pd.DataF
         rows.append(
             {
                 "id": eid,
+                "headline": f"{spec} engineer",
                 "specialization": spec,
                 "interests": interests,
                 "availability_hours_per_week": int(rng.choice([0, 10, 20, 30, 40])),
@@ -105,11 +106,16 @@ def _challenges(rng: np.random.Generator, n: int, n_days: int) -> pd.DataFrame:
     rows = []
     for i in range(n):
         created = START + timedelta(days=int(rng.integers(0, n_days)))
+        category = str(rng.choice(SPECIALIZATIONS))
+        techs = list(rng.choice(SKILLS, size=int(rng.integers(2, 5)), replace=False))
         rows.append(
             {
                 "id": f"syn-c-{i:04d}",
-                "category": str(rng.choice(SPECIALIZATIONS)),
-                "technologies": list(rng.choice(SKILLS, size=int(rng.integers(2, 5)), replace=False)),
+                "title": f"{category} challenge on {techs[0]} and {techs[1]}",
+                "summary": f"Improve a {category.lower()} component that uses {', '.join(techs)}.",
+                "description": f"Synthetic challenge text for pipeline tests. Work with {', '.join(techs)}.",
+                "category": category,
+                "technologies": techs,
                 "difficulty": int(rng.integers(1, 6)),
                 "effort_hours": int(rng.choice([4, 8, 12, 16, 24, 32])),
                 "published": True,

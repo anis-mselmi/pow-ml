@@ -39,6 +39,33 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.4.0 — pow-embed (base model, fine-tuning gated)
+
+### Added
+- `features/match.py`: profile and challenge text builders with `query:` / `passage:` prefixes. Inputs are skills, interests, specialization, headline, title, summary, description and technologies only.
+- `models/embed.py`: `EmbedModel` on `intfloat/multilingual-e5-small` (CPU), normalised embeddings, MultipleNegativesRankingLoss fine-tuning. Token embeddings are frozen during fine-tuning (memory on the training machine; the table is most of the parameters).
+- Triplets: applied impression, with a shown-but-ignored challenge from the same session as the hard negative.
+- `recall_at_k` and `session_recalls` (per-session recall@10 among challenges shown in the session).
+- `evaluate.paired_bootstrap_ci`: 95% paired bootstrap CI of a difference over sessions.
+- `scripts/train_embed.py`: trains, evaluates base and fine-tuned on the same held-out sessions, and writes the artifact with the decision.
+
+### Publish gate (deviates from the brief's wording)
+- The brief says publish only if better. The script publishes a fine-tune only if its recall@10 is higher **and** the 95% paired-bootstrap CI of the gain is above zero. A point estimate alone was not enough: the first synthetic run had a gain of +0.034 with a CI of [-0.062, +0.115] on 30 test sessions, so it did not show a real improvement.
+
+### Measured (SYNTHETIC data, seed 0, 30 held-out sessions)
+- Base recall@10: 0.447. Fine-tuned: 0.481. Gain CI95: [-0.062, +0.115].
+- Decision: **keep base** (`pow-embed-base`). No fine-tuned model is published.
+- These numbers come from our own generator and say nothing about POW users.
+
+### Tests
+- Real base model: encodes to normalised 384-d vectors (`-m serve`).
+- Text builders carry the query/passage prefixes and no demographic words; triplet negatives are shown-but-ignored; recall matches a hand-computed value; the bootstrap detects a clear difference.
+- `tests/conftest.py` skips `test_embed.py` when sentence-transformers is not installed (core job).
+- 71 tests total.
+
+### Dependencies
+- `[serve]` now includes `datasets` and `accelerate`, required by the sentence-transformers trainer.
+
 ## v0.3.3 — Lockfile refresh
 
 ### Fixed

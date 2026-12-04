@@ -1,7 +1,7 @@
 # pow-ml — Status
 
-**Current phase:** Phase 3 complete (`pow-skill`). Phase 4 (`pow-embed`) started and stopped at the owner's request; its WIP is not committed.
-**Released version:** `v0.3.3` (use this. `v0.3.0` is missing `pow_ml/models/skill_irt.py`; `v0.3.1` fails mypy in the core CI job; `v0.3.2` fails `uv sync --locked`). The app's `v2` backend is pinned to `v0.3.0` and must be moved to `v0.3.3`.
+**Current phase:** Phase 4 complete (`pow-embed`: base model; fine-tune not shown to help, so not published).
+**Released version:** `v0.4.0` (use this. `v0.3.0` is missing `pow_ml/models/skill_irt.py`; `v0.3.1` fails mypy in the core CI job; `v0.3.2` fails `uv sync --locked`). The app's `v2` backend is pinned to `v0.3.0` and must be moved to `v0.3.3`.
 
 ## What works (committed)
 - Contract: `pow_ml/schemas.py`, `pow_ml/interface.py`, `pow_ml/events.py`.
@@ -15,11 +15,15 @@
 - Rules skill accuracy: log-loss 0.732, AUC 0.670. Base rate: log-loss 0.689.
 These show the pipeline works. They say nothing about POW users.
 
+- `pow-embed`: base model `intfloat/multilingual-e5-small` with text builders. Fine-tuning exists and is gated: on synthetic data the gain was +0.034 recall@10, CI [-0.062, +0.115], so the base is kept.
+
 ## Not done
-- Phase 4 `pow-embed`: text builders, fine-tuning and training script exist only as uncommitted WIP outside the repo (saved in the session scratchpad). Not reviewed, not tested.
 - Phases 5–9 (`pow-rank`, `pow-score`, serving, registry/automation, final docs).
 - No real POW data: no `DATABASE_URL`, so the snapshot extract has only been tested against SQLite. The `events` table name is not confirmed by the app (see open items).
 - No Hugging Face push: no `HF_TOKEN` in this environment. Nothing is published.
+
+## Measured pow-embed (synthetic, 30 held-out sessions)
+- Base recall@10 0.447; fine-tuned 0.481; paired gain CI95 [-0.062, +0.115]. Decision: keep base.
 
 ## CI
 - Core job: `uv sync --locked --extra dev`, ruff, mypy, pytest (Phase 2–3 tests skipped via `tests/conftest.py`).

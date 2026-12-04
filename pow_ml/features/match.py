@@ -84,3 +84,32 @@ def match_features(engineer: EngineerIn, challenge: ChallengeIn) -> MatchFeature
         availability_fit=_availability_fit(engineer, challenge),
         coverage=coverage,
     )
+
+
+QUERY_PREFIX = "query: "
+PASSAGE_PREFIX = "passage: "
+
+
+def profile_text(headline: str, specialization: str, skills: list[tuple[str, int]], interests: list[str]) -> str:
+    skill_part = ", ".join(f"{name} (level {level})" for name, level in sorted(skills))
+    interest_part = ", ".join(sorted(interests))
+    return (
+        f"{QUERY_PREFIX}{headline}. Specialization: {specialization}. Skills: {skill_part}. Interests: {interest_part}."
+    )
+
+
+def challenge_text(title: str, summary: str, description: str, technologies: list[str]) -> str:
+    return f"{PASSAGE_PREFIX}{title}. {summary} {description} Technologies: {', '.join(sorted(technologies))}."
+
+
+def engineer_profile_text(engineer: EngineerIn) -> str:
+    return profile_text(
+        engineer.headline,
+        engineer.specialization,
+        [(s.name, s.level) for s in engineer.skills],
+        engineer.interests,
+    )
+
+
+def challenge_document_text(challenge: ChallengeIn) -> str:
+    return challenge_text(challenge.title, challenge.summary, challenge.description, challenge.technologies)

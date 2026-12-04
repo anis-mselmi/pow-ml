@@ -1,6 +1,6 @@
 [project]
 name = "pow-ml"
-version = "0.3.3"
+version = "0.4.0"
 description = "POW's own AI models: skill measurement, matching, ranking and review scoring"
 readme = "README.md"
 license = { text = "MIT" }
@@ -17,6 +17,8 @@ serve = [
     "scikit-learn>=1.5",
     "torch>=2.3",
     "sentence-transformers>=3.0",
+    "datasets>=2.19",
+    "accelerate>=1.1.0",
     "shap>=0.45",
     "huggingface_hub>=0.24",
 ]
