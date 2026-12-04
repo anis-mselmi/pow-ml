@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -12,14 +13,17 @@ from pow_ml.schemas import (
     ScoreResult,
     SkillLevels,
 )
+from pow_ml.serve import load_all
 from tests.factories import NOW, answer, challenge, engineer, skill, submission
 
 PREDICTOR_FACTORIES: list[Callable[[], PredictorProtocol]] = [
     lambda: RulesPredictor(clock=lambda: NOW),
+    lambda: load_all({"skill": None, "embed": None, "rank": None, "score": None}, Path("no-such-cache")),
+    lambda: load_all({"skill": "v9", "embed": None, "rank": "v1", "score": None}, Path("no-such-cache"), hub_token=""),
 ]
 
 
-@pytest.fixture(params=PREDICTOR_FACTORIES, ids=["rules"])
+@pytest.fixture(params=PREDICTOR_FACTORIES, ids=["rules", "model-all-none", "model-gated"])
 def predictor(request: pytest.FixtureRequest) -> PredictorProtocol:
     factory: Callable[[], PredictorProtocol] = request.param
     return factory()

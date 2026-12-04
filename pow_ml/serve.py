@@ -1,0 +1,259 @@
+"""Serving layer. Each model component loads independently and falls back to RulesPredictor on its own."""
+
+import logging
+import os
+import threading
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import pandas as pd
+
+from pow_ml import FEATURE_SCHEMA_VERSION, __version__
+from pow_ml.artifacts import read_metadata
+from pow_ml.features.match import challenge_document_text, engineer_profile_text
+from pow_ml.rules import RULES_MODEL_VERSION, RulesPredictor
+from pow_ml.schemas import (
+    ChallengeIn,
+    EngineerIn,
+    QuizAnswerIn,
+    RankResult,
+    ScoreResult,
+    SkillLevels,
+    SubmissionIn,
+)
+
+if TYPE_CHECKING:
+    from pow_ml.models.embed import EmbedModel
+    from pow_ml.models.skill_irt import SkillIRT
+
+logger = logging.getLogger(__name__)
+
+COMPONENTS: tuple[str, ...] = ("skill", "embed", "rank", "score")
+MODEL_NAMES: dict[str, str] = {"skill": "pow-skill", "embed": "pow-embed", "rank": "pow-rank", "score": "pow-score"}
+EMBED_BASE_REVISION = "pow-embed-base"
+HUB_OWNER = "anis-mselmi"
+GATED_COMPONENTS = frozenset({"rank", "score"})
+
+
+@dataclass(frozen=True)
+class ComponentStatus:
+    name: str
+    revision: str | None
+    enabled: bool
+    model_version: str
+    reason: str
+
+    @property
+    def source(self) -> str:
+        return "model" if self.enabled else "rules"
+
+
+def _disabled(name: str, revision: str | None, reason: str) -> ComponentStatus:
+    logger.warning("component %s disabled, rules used: %s", name, reason)
+    return ComponentStatus(
+        name=name, revision=revision, enabled=False, model_version=RULES_MODEL_VERSION, reason=reason
+    )
+
+
+def _fetch_from_hub(name: str, revision: str, token: str, destination: Path) -> Path:
+    from huggingface_hub import snapshot_download
+
+    path = snapshot_download(
+        repo_id=f"{HUB_OWNER}/{MODEL_NAMES[name]}",
+        revision=revision,
+        token=token,
+        local_dir=str(destination),
+    )
+    return Path(path)
+
+
+def _resolve_directory(name: str, revision: str, cache_dir: Path, hub_token: str | None) -> tuple[Path | None, str]:
+    local = cache_dir / MODEL_NAMES[name] / revision
+    if local.is_dir():
+        return local, ""
+    if not hub_token:
+        return None, "not in local cache and HF_TOKEN is not set, so the Hub was not contacted"
+    try:
+        return _fetch_from_hub(name, revision, hub_token, local), ""
+    except Exception as exc:
+        return None, f"Hub fetch failed: {exc}"
+
+
+def _load_component(
+    name: str, revision: str | None, cache_dir: Path, hub_token: str | None
+) -> tuple[Any, ComponentStatus]:
+    if revision is None:
+        return None, _disabled(name, revision, "no revision configured")
+    if name in GATED_COMPONENTS:
+        return None, _disabled(name, revision, f"{name} is served by rules until its release gate opens")
+    if name == "embed" and revision == EMBED_BASE_REVISION:
+        try:
+            from pow_ml.models.embed import BASE_VERSION, MODEL_BASE, EmbedModel
+
+            model = EmbedModel(MODEL_BASE, BASE_VERSION)
+        except Exception as exc:
+            return None, _disabled(name, revision, f"base model failed to load: {exc}")
+        return model, ComponentStatus(
+            name=name,
+            revision=revision,
+            enabled=True,
+            model_version=EMBED_BASE_REVISION,
+            reason="base model, not trained",
+        )
+
+    directory, reason = _resolve_directory(name, revision, cache_dir, hub_token)
+    if directory is None:
+        return None, _disabled(name, revision, reason)
+    try:
+        metadata = read_metadata(directory)
+    except Exception as exc:
+        return None, _disabled(name, revision, f"metadata.json missing or unreadable: {exc}")
+    if metadata.name != MODEL_NAMES[name]:
+        return None, _disabled(name, revision, f"artifact is {metadata.name}, expected {MODEL_NAMES[name]}")
+    if metadata.feature_schema_version != FEATURE_SCHEMA_VERSION:
+        return None, _disabled(
+            name,
+            revision,
+            f"incompatible feature_schema_version {metadata.feature_schema_version}, expected {FEATURE_SCHEMA_VERSION}",
+        )
+    if metadata.synthetic:
+        return None, _disabled(name, revision, "synthetic artifact; only models trained on real data are served")
+    try:
+        model = _instantiate(name, directory, metadata.model_version)
+    except Exception as exc:
+        return None, _disabled(name, revision, f"failed to load: {exc}")
+    return model, ComponentStatus(
+        name=name,
+        revision=revision,
+        enabled=True,
+        model_version=metadata.model_version,
+        reason="loaded",
+    )
+
+
+def _instantiate(name: str, directory: Path, model_version: str) -> Any:
+    if name == "skill":
+        from pow_ml.models.skill_irt import SkillIRT
+
+        return SkillIRT.load(directory)
+    if name == "embed":
+        from pow_ml.models.embed import EmbedModel
+
+        return EmbedModel.load(directory / "model", model_version)
+    raise ValueError(f"no loader for {name}")
+
+
+def load_all(revisions: dict[str, str | None], cache_dir: Path, hub_token: str | None = None) -> "ModelPredictor":
+    """Load each configured component independently; anything that cannot be served uses rules."""
+    unknown = set(revisions) - set(COMPONENTS)
+    if unknown:
+        raise ValueError(f"unknown components: {sorted(unknown)}")
+    token = hub_token if hub_token is not None else os.environ.get("HF_TOKEN") or None
+    models: dict[str, Any] = {}
+    statuses: dict[str, ComponentStatus] = {}
+    for name in COMPONENTS:
+        model, status = _load_component(name, revisions.get(name), cache_dir, token)
+        models[name] = model
+        statuses[name] = status
+    return ModelPredictor(
+        rules=RulesPredictor(),
+        skill=models["skill"],
+        embed=models["embed"],
+        statuses=statuses,
+    )
+
+
+def _answers_frame(answers: list[QuizAnswerIn], engineer_id: str) -> pd.DataFrame:
+    rows = [
+        {
+            "engineer_id": a.engineer_id,
+            "question_id": a.question_id,
+            "skill": a.skill,
+            "difficulty": a.difficulty,
+            "correct": a.correct,
+        }
+        for a in answers
+        if a.engineer_id == engineer_id
+    ]
+    return pd.DataFrame(rows, columns=["engineer_id", "question_id", "skill", "difficulty", "correct"])
+
+
+class ModelPredictor:
+    """PredictorProtocol implementation. Only skill_levels uses a model today; everything else is rules."""
+
+    def __init__(
+        self,
+        rules: RulesPredictor,
+        skill: "SkillIRT | None",
+        embed: "EmbedModel | None",
+        statuses: dict[str, ComponentStatus],
+    ) -> None:
+        self._rules = rules
+        self._skill = skill
+        self._embed = embed
+        self._statuses = dict(statuses)
+        self._lock = threading.Lock()
+
+    @property
+    def components(self) -> dict[str, ComponentStatus]:
+        return dict(self._statuses)
+
+    def rank(self, engineer: EngineerIn, challenges: list[ChallengeIn]) -> RankResult:
+        return self._rules.rank(engineer, challenges)
+
+    def rank_candidates(self, challenge: ChallengeIn, engineers: list[EngineerIn]) -> RankResult:
+        return self._rules.rank_candidates(challenge, engineers)
+
+    def score(self, submission: SubmissionIn) -> ScoreResult:
+        return self._rules.score(submission)
+
+    def skill_levels(self, engineer_id: str, answers: list[QuizAnswerIn]) -> SkillLevels:
+        rules_result = self._rules.skill_levels(engineer_id, answers)
+        if self._skill is None:
+            return rules_result
+        frame = _answers_frame(answers, engineer_id)
+        if frame.empty:
+            return rules_result
+        try:
+            with self._lock:
+                levels = self._skill.infer(frame).get(engineer_id, {})
+        except Exception as exc:
+            logger.warning("skill model failed for engineer %s, rules used: %s", engineer_id, exc)
+            return rules_result
+        if not levels:
+            return rules_result
+        return SkillLevels(
+            levels=levels,
+            source="model",
+            model_version=self._statuses["skill"].model_version,
+        )
+
+    def similarity(self, engineer: EngineerIn, challenge: ChallengeIn) -> float | None:
+        """Cosine similarity of profile and challenge text from the embedding model, or None when it is disabled."""
+        if self._embed is None:
+            return None
+        try:
+            with self._lock:
+                vectors = self._embed.encode([engineer_profile_text(engineer), challenge_document_text(challenge)])
+        except Exception as exc:
+            logger.warning("embedding failed, similarity unavailable: %s", exc)
+            return None
+        return float(np.dot(vectors[0], vectors[1]))
+
+    def info(self) -> dict[str, str]:
+        base = self._rules.info()
+        out = {
+            "name": "pow-ml-model-predictor",
+            "version": __version__,
+            "model_version": RULES_MODEL_VERSION,
+            "feature_schema_version": str(FEATURE_SCHEMA_VERSION),
+        }
+        for name in COMPONENTS:
+            status = self._statuses[name]
+            out[f"{name}_source"] = status.source
+            out[f"{name}_model_version"] = status.model_version
+            out[f"{name}_reason"] = status.reason
+        out["rules_model_version"] = base["model_version"]
+        return out

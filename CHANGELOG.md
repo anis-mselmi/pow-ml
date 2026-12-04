@@ -39,6 +39,35 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.6.0 — Serving layer (contract request #5)
+
+### Contract changes
+- None. No schema, event or `PredictorProtocol` method changed. `FEATURE_SCHEMA_VERSION` stays 1.
+
+### Added
+- `pow_ml/serve.py`: `ModelPredictor` (implements `PredictorProtocol`) and `load_all(revisions, cache_dir, hub_token=None)`.
+  - Components: `skill`, `embed`, `rank`, `score`. Each loads independently and falls back to `RulesPredictor` on its own.
+  - A component is **disabled with a logged reason** when: its revision is `None`; the artifact is missing (no local folder and no `HF_TOKEN`); metadata is unreadable or names another model; `feature_schema_version` differs from the package; `synthetic` is true; or loading fails.
+  - `rank` and `score` are always disabled ("served by rules until its release gate opens") until their gates open.
+  - `embed` revision `pow-embed-base` loads the base multilingual-e5-small model (no training, no artifact).
+  - `skill_levels` uses the pow-skill model when enabled and returns `source="model"`. On any model error it logs and returns the rules result. Model calls run under a lock.
+  - `similarity(engineer, challenge)` returns the embedding cosine when `embed` is enabled, else `None`. This is an extra method, not part of the protocol.
+  - `info()` reports, per component: `<name>_source`, `<name>_model_version`, `<name>_reason`.
+- Artifact lookup: `cache_dir/<model-name>/<revision>/` (for example `cache/pow-skill/v1/`). Missing locally and `HF_TOKEN` set: fetch from `anis-mselmi/<model-name>` at that revision. Without a token the Hub is never contacted.
+- Heavy dependencies (torch, sentence-transformers) are imported only when a component is loaded. The core install can import and serve (rules only).
+- Tests: fallback and gating (core-safe), artifact checks with small local test models (`test_serve.py`, train extra), the real base embedding model (`-m serve`), a slow latency benchmark (rules path, 60 challenges, p95 well below 150 ms), and the contract suite now runs over three `ModelPredictor` configurations.
+
+### Migration notes for the app (`pow`)
+1. Import path: `from pow_ml.serve import load_all`. (The request said `pow_ml.serving`; the module is `serve` to match the brief.)
+2. Call once at startup: `predictor = load_all({"skill": <rev or None>, "embed": <rev or None>, "rank": None, "score": None}, cache_dir=<path>)`. Use `hub_token=None` to read `HF_TOKEN` from the environment.
+3. With today's artifacts, every component is disabled and the app gets rules, which matches its current behaviour. There is no model to serve yet, and none is published.
+4. A model is only served when it has real-data provenance (`synthetic: false`). Synthetic artifacts are always refused, including the ones trained here.
+5. Check `predictor.info()` for `<name>_source` and `<name>_reason` to show or log why a component fell back.
+6. Pin `v0.6.0`.
+
+### Measured
+- No model metrics in this release. Every model component is disabled on today's artifacts.
+
 ## v0.5.0 — Contract release (owner decisions on app requests #1–#4)
 
 ### Contract changes
