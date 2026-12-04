@@ -1,8 +1,8 @@
 # pow-ml — Status
 
 **Current phase:** Gate A complete (2026-12-04). pow-rank, `explain.py` and pow-score are built and evaluated on synthetic data only. **Gate B is closed:** no real pilot data yet, so no model is trained on real data, served or published.
-**Released version:** `v0.8.3` (same code as `3ef7282`; supersedes `v0.8.2`). History: `v0.8.2` pow-score, `v0.8.1` pow-rank reasons, `v0.8.0` pow-rank and feature schema 2, `v0.7.1` Django table names in the extractor, `v0.7.0` match impression sessions.
-**App pin:** `pow` pins `v0.8.3` (CI `ref` + `backend/uv.lock --locked`).
+**Released version:** `v0.9.0` (local demo mode: `load_all(..., allow_synthetic=True)`, `scripts/build_demo_models.py`). History: `v0.8.3` fix release for `v0.8.2`, `v0.8.2` pow-score, `v0.8.1` pow-rank reasons, `v0.8.0` pow-rank and feature schema 2, `v0.7.1` Django table names in the extractor, `v0.7.0` match impression sessions.
+**App pin:** `pow` pins `v0.9.0` (CI `ref` + `backend/uv.lock --locked`).
 **Reader grants:** done. `pow_ml_reader` has SELECT (and one select policy each) on the eight snapshot tables, including `submissions_evaluation` and `submissions_evidencecheck` (app migration `submissions.0002_pow_ml_reader_grants`, applied on pow-dev). No write rights.
 **Known defects in earlier tags:** `v0.3.0` (missing model file), `v0.3.1`, `v0.4.0` and `v0.8.2` (mypy fails in the core CI job; for `v0.8.2` only `transformers` was missing from the untyped-module list, code unchanged in `v0.8.3`), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
 **Repo visibility:** this repo must stay **public**. The app's CI checks it out, and a private period made every app run fail.
@@ -44,7 +44,7 @@
 ## Serving
 - `pow_ml.serve.load_all`: per-component loading and fallback for skill, embed, rank and score.
 - Disabled with a logged reason: no revision, missing artifact (no `HF_TOKEN` to fetch), wrong model name, feature schema mismatch, synthetic artifact, or load failure. Any model error at request time falls back to rules.
-- No model is served today: no real-data artifact exists, and synthetic artifacts are refused by design.
+- No model is served to real users: no real-data artifact exists. Synthetic artifacts are refused unless `allow_synthetic=True`, which the owner approved for the local Docker demo only (2026-12-04); then every result is labelled `+synthetic-demo`.
 
 ## Not done
 - Phase 8: registry push and pull, `train_all.py`, `train.yml`. Phase 9: docs, model cards.

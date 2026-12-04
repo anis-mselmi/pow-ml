@@ -39,6 +39,18 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.9.0 — Local demo mode for synthetic models
+
+### Contract changes
+- None in `schemas.py`, `interface.py` or `events.py`. `pow_ml.serve` gains an optional keyword: `load_all(..., allow_synthetic=False)`.
+
+### Migration notes for the app (`pow`)
+- Default behaviour is unchanged: synthetic artifacts are refused.
+- For a local demo only, pass `allow_synthetic=True`. Synthetic components then serve, `ComponentStatus.synthetic` is true, `info()` reports `<component>_synthetic: yes`, and every `model_version` they return ends in `+synthetic-demo`, so the app can label results. Never enable it in production (owner decision, 2026-12-04: local demo only; Gate B still governs real serving and publishing).
+
+### Added
+- `scripts/build_demo_models.py --out <MODEL_CACHE_DIR>`: trains pow-skill, pow-rank and pow-score on synthetic seed 0 into `<out>/<model>/demo` (about 40 s on CPU).
+
 ## v0.8.3 — Fix release for v0.8.2
 
 ### Contract changes

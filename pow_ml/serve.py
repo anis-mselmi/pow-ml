@@ -33,6 +33,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 COMPONENTS: tuple[str, ...] = ("skill", "embed", "rank", "score")
+SYNTHETIC_SUFFIX = "+synthetic-demo"
+SYNTHETIC_REASON = "synthetic demo model (allow_synthetic); trained on generated data, not for real users"
 MODEL_NAMES: dict[str, str] = {"skill": "pow-skill", "embed": "pow-embed", "rank": "pow-rank", "score": "pow-score"}
 EMBED_BASE_REVISION = "pow-embed-base"
 HUB_OWNER = "anis-mselmi"
@@ -45,6 +47,7 @@ class ComponentStatus:
     enabled: bool
     model_version: str
     reason: str
+    synthetic: bool = False
 
     @property
     def source(self) -> str:
@@ -83,7 +86,7 @@ def _resolve_directory(name: str, revision: str, cache_dir: Path, hub_token: str
 
 
 def _load_component(
-    name: str, revision: str | None, cache_dir: Path, hub_token: str | None
+    name: str, revision: str | None, cache_dir: Path, hub_token: str | None, allow_synthetic: bool = False
 ) -> tuple[Any, ComponentStatus]:
     if revision is None:
         return None, _disabled(name, revision, "no revision configured")
@@ -117,18 +120,20 @@ def _load_component(
             revision,
             f"incompatible feature_schema_version {metadata.feature_schema_version}, expected {FEATURE_SCHEMA_VERSION}",
         )
-    if metadata.synthetic:
+    if metadata.synthetic and not allow_synthetic:
         return None, _disabled(name, revision, "synthetic artifact; only models trained on real data are served")
     try:
         model = _instantiate(name, directory, metadata.model_version)
     except Exception as exc:
         return None, _disabled(name, revision, f"failed to load: {exc}")
+    version = f"{metadata.model_version}{SYNTHETIC_SUFFIX}" if metadata.synthetic else metadata.model_version
     return model, ComponentStatus(
         name=name,
         revision=revision,
         enabled=True,
-        model_version=metadata.model_version,
-        reason="loaded",
+        model_version=version,
+        reason=SYNTHETIC_REASON if metadata.synthetic else "loaded",
+        synthetic=metadata.synthetic,
     )
 
 
@@ -166,8 +171,18 @@ class ScoreComponent:
     encoder: Any
 
 
-def load_all(revisions: dict[str, str | None], cache_dir: Path, hub_token: str | None = None) -> "ModelPredictor":
-    """Load each configured component independently; anything that cannot be served uses rules."""
+def load_all(
+    revisions: dict[str, str | None],
+    cache_dir: Path,
+    hub_token: str | None = None,
+    *,
+    allow_synthetic: bool = False,
+) -> "ModelPredictor":
+    """Load each configured component independently; anything that cannot be served uses rules.
+
+    allow_synthetic is for local demos only: synthetic artifacts then load, flagged in their status and with
+    `+synthetic-demo` appended to every model_version they return. Never set it where real users are served.
+    """
     unknown = set(revisions) - set(COMPONENTS)
     if unknown:
         raise ValueError(f"unknown components: {sorted(unknown)}")
@@ -175,7 +190,7 @@ def load_all(revisions: dict[str, str | None], cache_dir: Path, hub_token: str |
     models: dict[str, Any] = {}
     statuses: dict[str, ComponentStatus] = {}
     for name in COMPONENTS:
-        model, status = _load_component(name, revisions.get(name), cache_dir, token)
+        model, status = _load_component(name, revisions.get(name), cache_dir, token, allow_synthetic)
         models[name] = model
         statuses[name] = status
     return ModelPredictor(
@@ -328,5 +343,6 @@ class ModelPredictor:
             out[f"{name}_source"] = status.source
             out[f"{name}_model_version"] = status.model_version
             out[f"{name}_reason"] = status.reason
+            out[f"{name}_synthetic"] = "yes" if status.synthetic else "no"
         out["rules_model_version"] = base["model_version"]
         return out

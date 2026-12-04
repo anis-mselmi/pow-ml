@@ -14,7 +14,7 @@ from pow_ml.data.synthetic import generate
 from pow_ml.features.submission import SUBMISSION_FEATURE_NAMES, submission_features
 from pow_ml.models.score import MIN_DIFFS_FOR_CODE, ScoreModel
 from pow_ml.schemas import RUBRIC_CRITERIA, RUBRIC_MAX, SubmissionEvidence, SubmissionIn
-from pow_ml.serve import load_all
+from pow_ml.serve import SYNTHETIC_SUFFIX, load_all
 from tests.factories import challenge
 
 pytestmark = pytest.mark.serve
@@ -163,3 +163,18 @@ def test_real_score_artifact_returns_an_advisory_draft_and_falls_back_on_error(
 
     predictor._score = type(predictor._score)(model=Broken(), encoder=None)  # type: ignore[arg-type,misc]
     assert predictor.score(_submission()).source == "rules"
+
+
+def test_synthetic_artifact_serves_only_with_the_demo_opt_in_and_is_labelled(
+    trained: ScoreModel, tmp_path: Path
+) -> None:
+    _write(trained, tmp_path, "demo", synthetic=True)
+    refused = load_all({**ALL_NONE, "score": "demo"}, tmp_path)
+    assert refused.components["score"].enabled is False
+    demo = load_all({**ALL_NONE, "score": "demo"}, tmp_path, allow_synthetic=True)
+    status = demo.components["score"]
+    assert status.enabled and status.synthetic
+    assert status.model_version.endswith(SYNTHETIC_SUFFIX)
+    assert demo.info()["score_synthetic"] == "yes"
+    result = demo.score(_submission(commits=2))
+    assert result.source == "model" and result.model_version.endswith(SYNTHETIC_SUFFIX)
