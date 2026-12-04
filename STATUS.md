@@ -29,6 +29,11 @@
 - **#6 Enum mappings — informational, no change.**
 - Action for the app session: mark #1–#4 resolved in `pow/docs/CONTRACT_REQUESTS.md` and pin `v0.5.0`. This session cannot edit the app repo.
 
+## Phase 5 (pow-rank) gates — owner decision
+- **Gate A — build.** Unlocked when the app's Phase 7 is done (frontend on the server API, events flowing end to end). Then: build pow-rank code, features, training script, evaluation vs rules, and tests on **synthetic data only**. Release as a code release. **Do not publish any pow-rank model.**
+- **Gate B — train and publish.** Unlocked only by real pilot data: at least 300 labelled ranking outcomes (applied / passed / accepted) from real, non-synthetic users, read through the read-only snapshot. Publish only if pow-rank beats `RulesPredictor` on time-held-out NDCG@5.
+- **Current state:** app is at Phase 6 done; Phase 7 is next. **Gate A not reached. Phase 5 is idle.**
+
 ## Not done
 - Phase 5 (`pow-rank`), Phase 6 (`pow-score`), Phase 7 (serving, `ModelPredictor`, `load_all`, `explain.py`), Phase 8 (registry, `train_all.py`, `train.yml`), Phase 9 (docs, model cards).
 - No real POW data: no `DATABASE_URL`. The `events` table name is unconfirmed by the app.
