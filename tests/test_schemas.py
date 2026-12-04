@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from pow_ml.schemas import (
+    RUBRIC_CRITERIA,
     ChallengeIn,
     EngineerIn,
     RubricScores,
@@ -68,13 +69,45 @@ def test_diff_text_is_capped_at_200_kb() -> None:
         SubmissionEvidence.model_validate(evidence)
 
 
-def test_rubric_scores_are_bounded() -> None:
-    values = {
-        c: 5.0 for c in ("correctness", "code_quality", "testing", "documentation", "architecture", "communication")
-    }
-    RubricScores.model_validate(values)
+RUBRIC_VALUES = {
+    "correctness": 80.0,
+    "code_quality": 75.0,
+    "problem_solving": 70.0,
+    "testing": 60.0,
+    "documentation": 70.0,
+    "communication": 85.0,
+}
+
+
+def test_rubric_scores_use_the_app_criteria_on_a_0_to_100_scale() -> None:
+    assert RUBRIC_CRITERIA == (
+        "correctness",
+        "code_quality",
+        "problem_solving",
+        "testing",
+        "documentation",
+        "communication",
+    )
+    RubricScores.model_validate(RUBRIC_VALUES)
     with pytest.raises(ValidationError):
-        RubricScores.model_validate({**values, "correctness": 11.0})
+        RubricScores.model_validate({**RUBRIC_VALUES, "correctness": 101.0})
+    with pytest.raises(ValidationError):
+        RubricScores.model_validate({**RUBRIC_VALUES, "correctness": 8.0, "problem_solving": 10.5, "x": 1})
+
+
+def test_rubric_rejects_the_removed_architecture_criterion() -> None:
+    values = {**RUBRIC_VALUES, "architecture": 70.0}
+    with pytest.raises(ValidationError):
+        RubricScores.model_validate(values)
+
+
+def test_evidence_counts_from_github_may_be_null() -> None:
+    evidence = SubmissionEvidence.model_validate(
+        {"lines_added": None, "lines_removed": None, "files_changed": None, "has_figma": True}
+    )
+    assert evidence.lines_added is None
+    assert evidence.commits is None
+    assert evidence.has_figma is True
 
 
 def test_skill_levels_must_be_in_unit_interval() -> None:

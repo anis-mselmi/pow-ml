@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import pandas as pd
 
-from pow_ml.schemas import RUBRIC_CRITERIA
+from pow_ml.schemas import RUBRIC_CRITERIA, RUBRIC_MAX
 
 SKILLS = [
     "Python",
@@ -223,8 +223,8 @@ def _submissions(
     diff = challenges.set_index("id")["difficulty"]
     rows = []
     for i, imp in accepted.iterrows():
-        base = float(np.clip(7.5 - 0.8 * diff.loc[imp["challenge_id"]] + rng.normal(0, 1), 0, 10))
-        grades = {c: float(np.clip(base + rng.normal(0, 0.8), 0, 10)) for c in RUBRIC_CRITERIA}
+        base = float(np.clip(75.0 - 8.0 * diff.loc[imp["challenge_id"]] + rng.normal(0, 10), 0, RUBRIC_MAX))
+        grades = {c: float(np.clip(base + rng.normal(0, 8), 0, RUBRIC_MAX)) for c in RUBRIC_CRITERIA}
         rows.append(
             {
                 "id": f"syn-sub-{i:05d}",

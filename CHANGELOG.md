@@ -39,6 +39,29 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.5.0 — Contract release (owner decisions on app requests #1–#4)
+
+### Contract changes
+- **`RubricScores` now uses the app's criteria, on a 0–100 scale.** `architecture` is removed; `problem_solving` is added. Keys: `correctness, code_quality, problem_solving, testing, documentation, communication`. Each score is 0–100 (was 0–10). `RUBRIC_CRITERIA` follows the same order.
+- **`MatchOut.features: dict[str, float] | None = None`** (new, optional). `RulesPredictor` fills it with `skill_coverage, difficulty_fit, interest_fit, availability_fit`, each in [0, 1]. `FEATURE_SCHEMA_VERSION` stays 1: no feature was added or changed.
+- **`SubmissionEvidence`: GitHub-derived counts are optional** (`int | None`, default `None`): `lines_added, lines_removed, files_changed, test_files_changed, commits, review_rounds`. `has_figma` stays a required bool. Rules do not use evidence yet, so nothing else changes.
+- `EngineerIn.availability_hours_per_week` is kept as is (owner decision #3).
+
+### Migration notes for the app (`pow`)
+1. **Rubric:** send exactly the six snake_case keys above, on 0–100. The app's rubric is already 0–100, so only the keys change: `codeQuality`→`code_quality`, `problemSolving`→`problem_solving`. Sending `architecture` is rejected (`extra="forbid"`); there is no equivalent to map it to, so the app must stop sending it.
+2. **Evidence:** send `null` for any count that is not known (for example a Figma-only submission). Do not send `0` as a stand-in: a zero is a measured value, and a draft built on it would be misleading.
+3. **Match impressions:** `match_impression.feature_snapshot` can now be filled from `MatchOut.features` returned by the rules predictor. Use `null` if the predictor did not return features.
+4. **Pin:** `pow-ml` `v0.5.0`. The app's `v2` backend is pinned to `v0.3.0` and must move to `v0.5.0`. `v0.3.0`, `v0.3.1`, `v0.3.2`, `v0.4.0` each have a known defect (see below).
+
+### Changed (not a contract change)
+- Synthetic submission grades are generated on the 0–100 scale with the new criteria. They are still synthetic.
+
+### Fixed
+- `pow-embed` fine-tune no longer uses the deprecated `sentence_transformers.losses` import path.
+
+### Tests
+- 75 tests. New: rubric keys and 0–100 bounds, rejection of `architecture`, null evidence counts, feature vector on match items.
+
 ## v0.4.1 — Core mypy fix and fine-tune test
 
 ### Fixed

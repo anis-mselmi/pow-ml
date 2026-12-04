@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from pow_ml import FEATURE_SCHEMA_VERSION, __version__
 from pow_ml.features.common import normalise
-from pow_ml.features.match import MatchFeatures, match_features
+from pow_ml.features.match import FEATURE_NAMES, MatchFeatures, match_features
 from pow_ml.schemas import (
     ChallengeIn,
     EngineerIn,
@@ -83,6 +83,10 @@ def _reasons(features: MatchFeatures, engineer: EngineerIn, challenge: Challenge
     return reasons
 
 
+def _feature_dict(features: MatchFeatures) -> dict[str, float]:
+    return dict(zip(FEATURE_NAMES, features.as_vector(), strict=True))
+
+
 def _sorted(items: list[MatchOut]) -> list[MatchOut]:
     return sorted(items, key=lambda m: (not m.eligible, -m.score, m.id))
 
@@ -104,6 +108,7 @@ class RulesPredictor:
                     eligible=blocked is None,
                     reasons=_reasons(features, engineer, challenge, blocked),
                     missing_skills=features.missing,
+                    features=_feature_dict(features),
                 )
             )
         return RankResult(items=_sorted(items), source="rules", model_version=RULES_MODEL_VERSION)
@@ -121,6 +126,7 @@ class RulesPredictor:
                     eligible=blocked is None,
                     reasons=_reasons(features, engineer, challenge, blocked),
                     missing_skills=features.missing,
+                    features=_feature_dict(features),
                 )
             )
         return RankResult(items=_sorted(items), source="rules", model_version=RULES_MODEL_VERSION)

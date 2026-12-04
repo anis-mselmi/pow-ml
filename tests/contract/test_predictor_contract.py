@@ -99,3 +99,13 @@ def test_info_reports_name_and_versions(predictor: PredictorProtocol) -> None:
 def test_predictor_result_is_serialisable(predictor: PredictorProtocol) -> None:
     result = predictor.rank(_engineers()[0], _challenges())
     assert RankResult.model_validate(result.model_dump()) == result
+
+
+def test_match_items_carry_the_feature_vector(predictor: PredictorProtocol) -> None:
+    from pow_ml.features.match import FEATURE_NAMES
+
+    result = predictor.rank(_engineers()[0], _challenges())
+    for item in result.items:
+        assert item.features is not None
+        assert set(item.features) == set(FEATURE_NAMES)
+        assert all(0.0 <= value <= 1.0 for value in item.features.values())

@@ -5,7 +5,15 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_DIFF_BYTES = 200 * 1024
 
-RUBRIC_CRITERIA = ("correctness", "code_quality", "testing", "documentation", "architecture", "communication")
+RUBRIC_CRITERIA = (
+    "correctness",
+    "code_quality",
+    "problem_solving",
+    "testing",
+    "documentation",
+    "communication",
+)
+RUBRIC_MAX = 100.0
 
 
 class _Strict(BaseModel):
@@ -70,15 +78,15 @@ class QuizAnswerIn(_Strict):
 
 
 class SubmissionEvidence(_Strict):
-    lines_added: int = Field(ge=0)
-    lines_removed: int = Field(ge=0)
-    files_changed: int = Field(ge=0)
-    test_files_changed: int = Field(ge=0)
+    lines_added: int | None = Field(default=None, ge=0)
+    lines_removed: int | None = Field(default=None, ge=0)
+    files_changed: int | None = Field(default=None, ge=0)
+    test_files_changed: int | None = Field(default=None, ge=0)
     tests_passed: int | None = Field(default=None, ge=0)
     tests_total: int | None = Field(default=None, ge=0)
     lint_warnings: int | None = Field(default=None, ge=0)
-    commits: int = Field(ge=0)
-    review_rounds: int = Field(ge=0)
+    commits: int | None = Field(default=None, ge=0)
+    review_rounds: int | None = Field(default=None, ge=0)
     diff_text: str | None = None
     has_figma: bool
 
@@ -104,6 +112,7 @@ class MatchOut(_Strict):
     eligible: bool
     reasons: list[str]
     missing_skills: list[str]
+    features: dict[str, float] | None = None
 
 
 class RankResult(_Strict):
@@ -113,12 +122,12 @@ class RankResult(_Strict):
 
 
 class RubricScores(_Strict):
-    correctness: float = Field(ge=0.0, le=10.0)
-    code_quality: float = Field(ge=0.0, le=10.0)
-    testing: float = Field(ge=0.0, le=10.0)
-    documentation: float = Field(ge=0.0, le=10.0)
-    architecture: float = Field(ge=0.0, le=10.0)
-    communication: float = Field(ge=0.0, le=10.0)
+    correctness: float = Field(ge=0.0, le=RUBRIC_MAX)
+    code_quality: float = Field(ge=0.0, le=RUBRIC_MAX)
+    problem_solving: float = Field(ge=0.0, le=RUBRIC_MAX)
+    testing: float = Field(ge=0.0, le=RUBRIC_MAX)
+    documentation: float = Field(ge=0.0, le=RUBRIC_MAX)
+    communication: float = Field(ge=0.0, le=RUBRIC_MAX)
 
 
 class ScoreResult(_Strict):

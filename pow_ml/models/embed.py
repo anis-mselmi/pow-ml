@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import torch
 from sentence_transformers import InputExample, SentenceTransformer
-from sentence_transformers.losses import MultipleNegativesRankingLoss
+from sentence_transformers.sentence_transformer.losses import MultipleNegativesRankingLoss
 from torch.utils.data import DataLoader
 
 from pow_ml.features.match import challenge_text, profile_text
