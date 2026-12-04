@@ -37,4 +37,5 @@
 ## CI
 - Core job: `uv sync --locked --extra dev`, ruff, mypy, pytest (train-only tests skipped).
 - Serve job: `uv sync --locked --extra dev --extra train`, full pytest incl. real-model tests, coverage gate 85%.
-- GitHub Actions status for `v0.5.0`: see the status recorded below after the run.
+- GitHub Actions for `v0.5.0` (commit `a3aa077`), checked via the public API on 2026-12-04: `CI` success (jobs: `core` success, `serve` success); `Release` success. Run ids 47241534577 (CI) and 47241558574 (Release).
+- Fresh clone of `v0.5.0`, run locally: core install 46 passed; full install 75 passed, coverage 96.5%; ruff, format and mypy clean.
