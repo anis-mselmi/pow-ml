@@ -230,6 +230,7 @@ def _submissions(
                 "id": f"syn-sub-{i:05d}",
                 "engineer_id": imp["engineer_id"],
                 "challenge_id": imp["challenge_id"],
+                "submitted_at": imp["shown_at"] + timedelta(days=7),
                 "lines_added": int(rng.integers(10, 800)),
                 "lines_removed": int(rng.integers(0, 200)),
                 "files_changed": int(rng.integers(1, 20)),

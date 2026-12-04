@@ -27,6 +27,7 @@ from pow_ml.schemas import (
 if TYPE_CHECKING:
     from pow_ml.models.embed import EmbedModel
     from pow_ml.models.rank import RankModel
+    from pow_ml.models.score import ScoreModel
     from pow_ml.models.skill_irt import SkillIRT
 
 logger = logging.getLogger(__name__)
@@ -35,7 +36,6 @@ COMPONENTS: tuple[str, ...] = ("skill", "embed", "rank", "score")
 MODEL_NAMES: dict[str, str] = {"skill": "pow-skill", "embed": "pow-embed", "rank": "pow-rank", "score": "pow-score"}
 EMBED_BASE_REVISION = "pow-embed-base"
 HUB_OWNER = "anis-mselmi"
-GATED_COMPONENTS = frozenset({"score"})
 
 
 @dataclass(frozen=True)
@@ -87,8 +87,6 @@ def _load_component(
 ) -> tuple[Any, ComponentStatus]:
     if revision is None:
         return None, _disabled(name, revision, "no revision configured")
-    if name in GATED_COMPONENTS:
-        return None, _disabled(name, revision, f"{name} is served by rules until its release gate opens")
     if name == "embed" and revision == EMBED_BASE_REVISION:
         try:
             from pow_ml.models.embed import BASE_VERSION, MODEL_BASE, EmbedModel
@@ -147,7 +145,25 @@ def _instantiate(name: str, directory: Path, model_version: str) -> Any:
         from pow_ml.models.rank import RankModel
 
         return RankModel.load(directory)
+    if name == "score":
+        from pow_ml.models.score import ScoreModel
+
+        model = ScoreModel.load(directory)
+        encoder = None
+        if model.code_dims:
+            from pow_ml.models.code_embed import UniXcoderEncoder
+
+            encoder = UniXcoderEncoder()
+        return ScoreComponent(model=model, encoder=encoder)
     raise ValueError(f"no loader for {name}")
+
+
+@dataclass(frozen=True)
+class ScoreComponent:
+    """A loaded pow-score model and, when it uses code features, its local code encoder."""
+
+    model: "ScoreModel"
+    encoder: Any
 
 
 def load_all(revisions: dict[str, str | None], cache_dir: Path, hub_token: str | None = None) -> "ModelPredictor":
@@ -168,6 +184,7 @@ def load_all(revisions: dict[str, str | None], cache_dir: Path, hub_token: str |
         embed=models["embed"],
         statuses=statuses,
         rank=models["rank"],
+        score=models["score"],
     )
 
 
@@ -196,11 +213,13 @@ class ModelPredictor:
         embed: "EmbedModel | None",
         statuses: dict[str, ComponentStatus],
         rank: "RankModel | None" = None,
+        score: "ScoreComponent | None" = None,
     ) -> None:
         self._rules = rules
         self._skill = skill
         self._embed = embed
         self._rank = rank
+        self._score = score
         self._statuses = dict(statuses)
         self._lock = threading.Lock()
 
@@ -241,7 +260,27 @@ class ModelPredictor:
         return self._rules.rank_candidates(challenge, engineers)
 
     def score(self, submission: SubmissionIn) -> ScoreResult:
-        return self._rules.score(submission)
+        """An advisory rubric draft (0-100 per criterion) with a confidence, or the rules' empty draft."""
+        if self._score is None:
+            return self._rules.score(submission)
+        try:
+            from pow_ml.features.submission import submission_features
+            from pow_ml.schemas import RubricScores
+
+            frame = pd.DataFrame([submission_features(submission)])
+            diffs: list[str | None] = [submission.evidence.diff_text]
+            with self._lock:
+                drafts, confidence = self._score.model.predict(frame, diffs, self._score.encoder)
+            draft = RubricScores(**{c: round(float(drafts[c].iloc[0]), 1) for c in drafts.columns})
+        except Exception as exc:
+            logger.warning("score model failed for submission %s, rules used: %s", submission.id, exc)
+            return self._rules.score(submission)
+        return ScoreResult(
+            draft=draft,
+            confidence=round(float(confidence[0]), 3),
+            source="model",
+            model_version=self._statuses["score"].model_version,
+        )
 
     def skill_levels(self, engineer_id: str, answers: list[QuizAnswerIn]) -> SkillLevels:
         rules_result = self._rules.skill_levels(engineer_id, answers)

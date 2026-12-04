@@ -123,6 +123,8 @@ def test_default_tables_are_the_pow_django_tables() -> None:
         "challenges_challenge",
         "challenges_application",
         "submissions_submission",
+        "submissions_evaluation",
+        "submissions_evidencecheck",
         "quizzes_quizanswer",
     )
 

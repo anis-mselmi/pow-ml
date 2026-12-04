@@ -16,6 +16,8 @@ SNAPSHOT_TABLES = (
     "challenges_challenge",
     "challenges_application",
     "submissions_submission",
+    "submissions_evaluation",
+    "submissions_evidencecheck",
     "quizzes_quizanswer",
 )
 

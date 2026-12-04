@@ -39,6 +39,25 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.8.2 — pow-score (Gate A, synthetic only)
+
+### Contract changes
+- None. `ScoreResult` is unchanged; `ModelPredictor.score` can now return a draft with `source="model"` and a confidence, but only from a real (non-synthetic) artifact.
+
+### Migration notes for the app (`pow`)
+- The snapshot now reads `submissions_evaluation` and `submissions_evidencecheck`. The app must grant `pow_ml_reader` SELECT on both before Gate B extraction.
+
+### Added
+- `features/submission.py`: 19 pow-score features from the evidence counts, the explanation text and the challenge. Unknown evidence stays missing (NaN), never zero. No engineer identity or demographic input.
+- `models/code_embed.py`: optional local code embeddings with `microsoft/unixcoder-base` (open weights, run locally), reduced with PCA to at most 32 dimensions; used only when at least 50 training submissions have a diff.
+- `models/score.py`: one LightGBM regressor per rubric criterion (L1), plus 10% and 90% quantile models; confidence = 1 − mean 80% interval width / 100.
+- `data/scoring.py`: training rows from the synthetic generator or a snapshot (latest evaluation per submission, reviewer steps 1–5 → 0–100); the snapshot path rebuilds `SubmissionIn` exactly as the app's adapter does.
+- `scripts/train_score.py`: time split, test-period MAE per criterion for the model and a per-challenge mean baseline, paired bootstrap CI; writes a local artifact flagged `synthetic`.
+- Serving: the release gate on `score` is removed; `load_all` still refuses synthetic artifacts, so nothing is served before Gate B. Any model error falls back to rules with a logged reason.
+
+### Measured (synthetic only, not POW reviews)
+- `scripts/train_score.py --synthetic-seed 0` (582 train, 103 test submissions): mean MAE model 10.64 vs baseline 10.22 points out of 100; 95% CI of the reduction [−1.11, +0.21]. pow-score does **not** beat the baseline on synthetic data.
+
 ## v0.8.1 — Reasons for pow-rank scores
 
 ### Contract changes

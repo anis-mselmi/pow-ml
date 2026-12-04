@@ -1,8 +1,8 @@
 # pow-ml — Status
 
 **Current phase:** Phase 4 complete (`pow-embed`). Contract release v0.5.0 applied. Phase 5 (`pow-rank`) not started, per the owner.
-**Released version:** `v0.8.1` (reasons for pow-rank). `v0.8.0`: pow-rank code, feature schema 2. Before: `v0.7.1` (extractor uses the app's Django table names by default; contract request #7 closed). `v0.7.0`: match impression sessions, pow-dev scale run.
-**Gate A is open (2026-12-04).** pow-rank is built (v0.8.0): features (schema 2, logged point-in-time by the app through `MatchOut.features`), LambdaMART ranker, session time split, evaluation vs rules, serving path. On synthetic data it does not beat rules (NDCG@5 0.535 vs 0.549, CI includes zero). `explain.py` done (v0.8.1). Next: pow-score. No model is published. The app writes match impressions without `session_id` or `surface` until it adds them (migration notes in CHANGELOG). v0.6.0 added `pow_ml.serve.load_all`; pin `v0.7.0` once the app writes the new fields. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
+**Released version:** `v0.8.2` (pow-score code). `v0.8.1`: reasons for pow-rank. `v0.8.0`: pow-rank code, feature schema 2. Before: `v0.7.1` (extractor uses the app's Django table names by default; contract request #7 closed). `v0.7.0`: match impression sessions, pow-dev scale run.
+**Gate A is open (2026-12-04).** pow-rank is built (v0.8.0): features (schema 2, logged point-in-time by the app through `MatchOut.features`), LambdaMART ranker, session time split, evaluation vs rules, serving path. On synthetic data it does not beat rules (NDCG@5 0.535 vs 0.549, CI includes zero). `explain.py` done (v0.8.1). pow-score built (v0.8.2): on synthetic data it does not beat a per-challenge mean (MAE 10.64 vs 10.22, CI includes zero). Gate A code is complete; the app still has to grant `pow_ml_reader` on `submissions_evaluation` and `submissions_evidencecheck`. No model is published. The app writes match impressions without `session_id` or `surface` until it adds them (migration notes in CHANGELOG). v0.6.0 added `pow_ml.serve.load_all`; pin `v0.7.0` once the app writes the new fields. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
 **Repo visibility:** this repo must stay **public**. The app's CI checks it out, and a private period made every app run fail.
 
 ## Contract (v0.7.0)
@@ -54,7 +54,7 @@
 - Not built yet: `explain.py` (SHAP reasons need pow-rank, Gate A) and the registry push/pull scripts (Phase 8). Hub download is implemented but not exercised against the network.
 
 ## Not done
-- Phase 5 (`pow-rank`): code done in v0.8.0; training on real data waits for Gate B. Phase 6 (`pow-score`, gated), Phase 8 (registry push and pull, `train_all.py`, `train.yml`), Phase 9 (docs, model cards).
+- Phase 5 (`pow-rank`): code done in v0.8.0; training on real data waits for Gate B. Phase 6 (`pow-score`): code done in v0.8.2; training on real data waits for Gate B. Phase 8 (registry push and pull, `train_all.py`, `train.yml`), Phase 9 (docs, model cards).
 - No real pilot data. pow-dev holds synthetic data only (`seed_synthetic` defaults).
 - No Hugging Face push: no `HF_TOKEN`. Nothing published.
 
