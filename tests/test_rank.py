@@ -126,6 +126,8 @@ def test_real_rank_artifact_reorders_eligible_items_and_keeps_rules_reasons(
     assert result.source == "model" and result.model_version == "pow-rank-test-v2"
     assert result.items[-1].id == "c-closed" and result.items[-1].eligible is False
     assert all(item.reasons for item in result.items)
+    eligible = [item for item in result.items if item.eligible]
+    assert all(item.reasons[-1].startswith("Covers ") for item in eligible)
     assert predictor.rank_candidates(items[0], [eng]).source == "rules"
 
 

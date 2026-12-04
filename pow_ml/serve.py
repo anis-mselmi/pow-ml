@@ -217,20 +217,23 @@ class ModelPredictor:
         if not eligible:
             return result
         try:
+            from pow_ml.explain import explain
             from pow_ml.features.rank import vector
             from pow_ml.models.rank import to_unit_score
 
-            matrix = np.asarray([vector(item.features or {}) for item in eligible])
+            rows = [item.features or {} for item in eligible]
+            matrix = np.asarray([vector(row) for row in rows])
             with self._lock:
                 scores = to_unit_score(self._rank.predict(matrix))
+                explained = explain(self._rank, rows)
         except Exception as exc:
             logger.warning("rank model failed for engineer %s, rules used: %s", engineer.id, exc)
             return result
-        rescored = {item.id: round(float(score), 4) for item, score in zip(eligible, scores, strict=True)}
-        items = [
-            item.model_copy(update={"score": rescored[item.id]}) if item.id in rescored else item
-            for item in result.items
-        ]
+        update = {
+            item.id: {"score": round(float(score), 4), "reasons": [*why, *item.reasons[:1]]}
+            for item, score, why in zip(eligible, scores, explained, strict=True)
+        }
+        items = [item.model_copy(update=update[item.id]) if item.id in update else item for item in result.items]
         items.sort(key=lambda m: (not m.eligible, -m.score, m.id))
         return RankResult(items=items, source="model", model_version=self._statuses["rank"].model_version)
 

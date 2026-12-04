@@ -39,6 +39,18 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.8.1 — Reasons for pow-rank scores
+
+### Contract changes
+- None.
+
+### Added
+- `explain.py`: TreeSHAP contributions from LightGBM (`pred_contrib=True`, no extra library) mapped to fixed sentences, two per feature (positive and negative), strongest first, up to three per item. No free-form or generated text.
+- Serving: when pow-rank serves, an eligible item's reasons are its explanation sentences followed by the factual coverage line from the rules ("Covers N of M required technologies"). Missing skills and eligibility still come from the rules.
+
+### Tests
+- Every feature has both sentences; contributions add up to the raw score; reasons are ordered and deduplicated; served items carry the explanation.
+
 ## v0.8.0 — pow-rank (Gate A, synthetic only)
 
 ### Contract changes
