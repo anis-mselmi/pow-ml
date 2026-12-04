@@ -9,7 +9,15 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import Connection, create_engine, text
 
-SNAPSHOT_TABLES = ("events", "engineers", "challenges", "submissions", "quiz_answers", "applications")
+# Default names are the Django tables of the POW app (contract request #7). Override with the tables argument.
+SNAPSHOT_TABLES = (
+    "events_event",
+    "accounts_engineerprofile",
+    "challenges_challenge",
+    "challenges_application",
+    "submissions_submission",
+    "quizzes_quizanswer",
+)
 
 
 @dataclass(frozen=True)

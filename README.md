@@ -2,7 +2,20 @@
 
 POW's own AI models: skill measurement, matching, ranking and review scoring.
 
-**Status (v0.6.0):** contract v0.5.0 (rubric on the app's six criteria, 0–100; optional match features and GitHub-derived evidence counts). `RulesPredictor`, the data layer, `pow-skill` (2PL IRT) and `pow-embed` (base model) are implemented and tested. `pow-skill` and `pow-embed` were evaluated only on synthetic data, so their metrics do not describe POW users; the fine-tuned embedding was not published because it did not show a gain. `pow-rank`, `pow-score`, serving and the registry are not released.
+**Status (v0.7.1):** contract v0.7.0 (rubric on the app's six criteria, 0–100; optional match features and GitHub-derived evidence counts; `session_id` and `surface` on match impressions). `RulesPredictor`, the data layer, `pow-skill` (2PL IRT) and `pow-embed` (base model) are implemented and tested. `pow-skill` and `pow-embed` were evaluated only on synthetic data, so their metrics do not describe POW users; the fine-tuned embedding was not published because it did not show a gain. `pow-rank`, `pow-score` and the registry are not released.
+
+## Data source
+
+The snapshot extract reads the POW app's Django tables by default (`pow_ml.data.extract.SNAPSHOT_TABLES`):
+
+- `events_event`
+- `accounts_engineerprofile`
+- `challenges_challenge`
+- `challenges_application`
+- `submissions_submission`
+- `quizzes_quizanswer`
+
+Pass `--tables` to `scripts/extract_snapshot.py` to use other names. The extract is read-only, and it requires `--include-synthetic` until real-only filtering exists.
 
 No external AI APIs are used anywhere in this package.
 

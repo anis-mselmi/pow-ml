@@ -39,6 +39,19 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.7.1 — Extractor uses the app's Django table names (contract request #7)
+
+### Changed
+- `SNAPSHOT_TABLES` defaults to the POW app's tables: `events_event`, `accounts_engineerprofile`, `challenges_challenge`, `challenges_application`, `submissions_submission`, `quizzes_quizanswer`. The old generic names (`events`, `engineers`, `quiz_answers`, `applications`) no longer exist in the app's database.
+- `scripts/extract_snapshot.py` takes `--tables` (comma-separated) to override the default.
+- Table names are quoted in the extract query.
+
+### Contract changes
+- None. Contract request #7 is closed on pow-ml's side. The app's read-only role `pow_ml_reader` reads these tables.
+
+### Tests
+- New test pins the default table names.
+
 ## v0.7.0 — Session keys for match impressions, pow-dev scale run
 
 ### Contract changes

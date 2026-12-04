@@ -5,22 +5,19 @@ import os
 import time
 from pathlib import Path
 
-from pow_ml.data.extract import extract_snapshot
-
-POW_TABLES = (
-    "accounts_engineerprofile",
-    "challenges_challenge",
-    "challenges_application",
-    "submissions_submission",
-    "quizzes_quizanswer",
-    "events_event",
-)
+from pow_ml.data.extract import SNAPSHOT_TABLES, extract_snapshot
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--include-synthetic", action="store_true", required=True)
+    parser.add_argument(
+        "--tables",
+        type=lambda raw: tuple(name.strip() for name in raw.split(",") if name.strip()),
+        default=SNAPSHOT_TABLES,
+        help="comma-separated table names; default is the POW Django tables",
+    )
     args = parser.parse_args()
 
     url = os.environ.get("DATABASE_URL_READONLY")
@@ -28,7 +25,7 @@ def main() -> None:
         raise SystemExit("DATABASE_URL_READONLY is not set")
 
     start = time.perf_counter()
-    manifest = extract_snapshot(url, args.out, include_synthetic=args.include_synthetic, tables=POW_TABLES)
+    manifest = extract_snapshot(url, args.out, include_synthetic=args.include_synthetic, tables=args.tables)
     seconds = time.perf_counter() - start
 
     total_bytes = sum(p.stat().st_size for p in args.out.glob("*.parquet"))

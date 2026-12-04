@@ -1,7 +1,8 @@
 # pow-ml — Status
 
 **Current phase:** Phase 4 complete (`pow-embed`). Contract release v0.5.0 applied. Phase 5 (`pow-rank`) not started, per the owner.
-**Released version:** `v0.7.0` (match impression sessions, pow-dev scale run). The app writes match impressions without `session_id` or `surface` until it adds them (migration notes in CHANGELOG). v0.6.0 added `pow_ml.serve.load_all`; pin `v0.7.0` once the app writes the new fields. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
+**Released version:** `v0.7.1` (extractor uses the app's Django table names by default; contract request #7 closed). `v0.7.0`: match impression sessions, pow-dev scale run.
+**Idle:** per owner instruction, stay idle until the app reports Phase 7 done (Gate A). Nothing else is scheduled. The app writes match impressions without `session_id` or `surface` until it adds them (migration notes in CHANGELOG). v0.6.0 added `pow_ml.serve.load_all`; pin `v0.7.0` once the app writes the new fields. Earlier tags have known defects: `v0.3.0` (missing model file), `v0.3.1` and `v0.4.0` (mypy in the core CI job), `v0.3.2` (`uv sync --locked` fails), `v0.4.1` (superseded by `v0.5.0`).
 **Repo visibility:** this repo must stay **public**. The app's CI checks it out, and a private period made every app run fail.
 
 ## Contract (v0.7.0)
@@ -38,6 +39,7 @@
 - **#4 Optional GitHub-derived evidence counts — resolved in v0.5.0.**
 - **#5 Model loader (`ModelPredictor`, `load_all`) — done in v0.6.0** (`pow_ml.serve`). Every component falls back to rules today because no real-data model exists.
 - **#6 Enum mappings — informational, no change.**
+- **#7 Extractor table names — closed in v0.7.1.** The extract reads `events_event`, `accounts_engineerprofile`, `challenges_challenge`, `challenges_application`, `submissions_submission`, `quizzes_quizanswer` by default; `--tables` overrides them.
 - Action for the app session: mark #1–#5 resolved in `pow/docs/CONTRACT_REQUESTS.md`, and pin `v0.6.0` (migration notes in CHANGELOG). This session cannot edit the app repo.
 
 ## Phase 5 (pow-rank) gates — owner decision

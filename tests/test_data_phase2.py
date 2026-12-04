@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from pow_ml.data.extract import extract_snapshot, load_snapshot, write_frames
+from pow_ml.data.extract import SNAPSHOT_TABLES, extract_snapshot, load_snapshot, write_frames
 from pow_ml.data.splits import session_time_split, time_split
 from pow_ml.data.synthetic import SyntheticDataset, generate
 from pow_ml.labels import rank_label, ranking_labels, scorer_labels, skill_labels
@@ -114,6 +114,17 @@ def test_extract_snapshot_reads_tables_and_writes_manifest(tmp_path: Path) -> No
     assert manifest.tables[0].rows == 2
     _, frames = load_snapshot(tmp_path / "out")
     assert len(frames["events"]) == 2
+
+
+def test_default_tables_are_the_pow_django_tables() -> None:
+    assert SNAPSHOT_TABLES == (
+        "events_event",
+        "accounts_engineerprofile",
+        "challenges_challenge",
+        "challenges_application",
+        "submissions_submission",
+        "quizzes_quizanswer",
+    )
 
 
 def test_extract_without_synthetic_rows_is_refused(tmp_path: Path) -> None:
