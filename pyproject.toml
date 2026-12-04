@@ -62,7 +62,7 @@ plugins = ["pydantic.mypy"]
 files = ["pow_ml", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["lightgbm.*", "shap.*", "optuna.*", "sentence_transformers.*", "sklearn.*", "sqlalchemy.*", "pyarrow.*", "polars.*", "huggingface_hub.*", "torch.*"]
+module = ["lightgbm.*", "shap.*", "optuna.*", "sentence_transformers.*", "sklearn.*", "sqlalchemy.*", "pyarrow.*", "polars.*", "huggingface_hub.*", "torch.*", "transformers.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
