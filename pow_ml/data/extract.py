@@ -55,8 +55,21 @@ def _file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def extract_snapshot(database_url: str, out_dir: Path, tables: tuple[str, ...] = SNAPSHOT_TABLES) -> Manifest:
-    """Copy the given tables from a read-only connection into out_dir as Parquet with a manifest.json."""
+def extract_snapshot(
+    database_url: str,
+    out_dir: Path,
+    *,
+    include_synthetic: bool,
+    tables: tuple[str, ...] = SNAPSHOT_TABLES,
+) -> Manifest:
+    """Copy the given tables from a read-only connection into out_dir as Parquet with a manifest.json.
+
+    Only synthetic-inclusive extracts are supported for now: filtering out synthetic rows needs the
+    user-to-profile link, which the extract does not yet read. The manifest records the label so the
+    serving layer never treats a snapshot that contains synthetic rows as real.
+    """
+    if not include_synthetic:
+        raise NotImplementedError("real-only extract is not implemented; pass include_synthetic=True")
     out_dir.mkdir(parents=True, exist_ok=True)
     engine = create_engine(database_url)
     entries: list[TableEntry] = []
@@ -64,13 +77,13 @@ def extract_snapshot(database_url: str, out_dir: Path, tables: tuple[str, ...] =
         with engine.connect() as conn:
             _enforce_read_only(conn)
             for table in tables:
-                frame = pd.read_sql(text(f"SELECT * FROM {table}"), conn)
+                frame = pd.read_sql(text(f'SELECT * FROM "{table}"'), conn)
                 path = out_dir / f"{table}.parquet"
                 frame.to_parquet(path, index=False)
                 entries.append(TableEntry(name=table, rows=len(frame), sha256=_file_sha256(path), file=path.name))
     finally:
         engine.dispose()
-    return _write_manifest(out_dir, entries, is_synthetic=False)
+    return _write_manifest(out_dir, entries, is_synthetic=include_synthetic)
 
 
 def write_frames(frames: dict[str, pd.DataFrame], out_dir: Path, is_synthetic: bool) -> Manifest:

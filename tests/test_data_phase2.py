@@ -107,8 +107,17 @@ def test_extract_snapshot_reads_tables_and_writes_manifest(tmp_path: Path) -> No
     con.commit()
     con.close()
 
-    manifest = extract_snapshot(f"sqlite:///{db.as_posix()}", tmp_path / "out", tables=("events",))
-    assert manifest.is_synthetic is False
+    manifest = extract_snapshot(
+        f"sqlite:///{db.as_posix()}", tmp_path / "out", include_synthetic=True, tables=("events",)
+    )
+    assert manifest.is_synthetic is True
     assert manifest.tables[0].rows == 2
     _, frames = load_snapshot(tmp_path / "out")
     assert len(frames["events"]) == 2
+
+
+def test_extract_without_synthetic_rows_is_refused(tmp_path: Path) -> None:
+    db = tmp_path / "pow.db"
+    sqlite3.connect(db).close()
+    with pytest.raises(NotImplementedError, match="include_synthetic"):
+        extract_snapshot(f"sqlite:///{db.as_posix()}", tmp_path / "out", include_synthetic=False, tables=("events",))

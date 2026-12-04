@@ -21,6 +21,14 @@
 - pow-skill IRT: log-loss 0.522 vs rules 0.732 and base rate 0.689 (690 held-out answers).
 - pow-embed: base recall@10 0.447; fine-tuned 0.481, paired 95% CI of the gain [−0.062, +0.115] (30 sessions). Keep base.
 
+## Scale run on pow-dev (SYNTHETIC pipeline result, not evidence, nothing published)
+- Source: `pow-dev` seeded with `seed_synthetic` defaults (all rows `is_synthetic=true`). Read-only role `pow_ml_reader`.
+- Extract (`scripts/extract_snapshot.py --include-synthetic`, 2026-12-04): 186,974 events, 60,000 quiz answers, 13,779 applications, 2,000 engineer profiles, 1,264 submissions, 600 challenges. 43.7 s, 6.7 MB Parquet. Manifest `is_synthetic: true`, snapshot hash `752cdf59…949be`.
+- Derived pow-skill answers (`scripts/derive_skill_answers.py`, from `quiz_answer` events): 60,000 rows, 1,452 engineers, hash `6ead1853…a075b`.
+- pow-skill on that snapshot (`scripts/train_skill.py --snapshot`, CPU, 97 s): 9,000 held-out answers. IRT log-loss 0.623 (95% CI 0.613–0.630), AUC 0.711. Rules log-loss 0.687, AUC 0.583. Base rate 0.689. Beats rules: yes. Artifact written locally to `D:\pow-models\pow-skill-scale-2026-12-04`, flagged synthetic, not published.
+- pow-embed on pow-dev: not run. The events have no session key, so impressions cannot be defined yet.
+- Gate B stays closed: these numbers come from synthetic data and say nothing about real outcomes.
+
 ## Contract requests (from `pow/docs/CONTRACT_REQUESTS.md`, branch `v2`)
 - **#1 Feature snapshot on match impressions — resolved in v0.5.0** (`MatchOut.features`).
 - **#2 Rubric criteria and scale — resolved in v0.5.0** (owner decision: follow the app; `problem_solving`, 0–100, `architecture` dropped).
