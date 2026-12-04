@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import log_loss, ndcg_score, roc_auc_score
 
 
@@ -42,3 +43,28 @@ def paired_bootstrap_ci(
     idx = rng.integers(0, diff.size, size=(samples, diff.size))
     means = diff[idx].mean(axis=1)
     return float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))
+
+
+def average_precision(relevance: np.ndarray, scores: np.ndarray) -> float:
+    """AP with any positive label as relevant; nan for a session with no relevant item."""
+    relevant = relevance > 0
+    if not relevant.any():
+        return float("nan")
+    order = np.argsort(-scores, kind="mergesort")
+    hits = relevant[order]
+    precision = np.cumsum(hits) / np.arange(1, hits.size + 1)
+    return float(precision[hits].mean())
+
+
+def ranking_metrics(frame: pd.DataFrame, score_columns: list[str], k: int = 5) -> dict[str, dict[str, np.ndarray]]:
+    """Per-session NDCG@k and AP for each score column. Sessions without any positive label are skipped."""
+    out: dict[str, dict[str, list[float]]] = {c: {"ndcg": [], "ap": []} for c in score_columns}
+    for _, group in frame.groupby("session_id", sort=True):
+        relevance = group["label"].to_numpy()
+        if relevance.max() == 0 or len(group) < 2:
+            continue
+        for column in score_columns:
+            scores = group[column].to_numpy()
+            out[column]["ndcg"].append(ndcg_at_k(relevance, scores, k))
+            out[column]["ap"].append(average_precision(relevance, scores))
+    return {c: {m: np.asarray(v) for m, v in metrics.items()} for c, metrics in out.items()}

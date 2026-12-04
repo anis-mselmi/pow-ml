@@ -39,6 +39,30 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.8.0 — pow-rank (Gate A, synthetic only)
+
+### Contract changes
+- `FEATURE_SCHEMA_VERSION = 2`. `MatchOut.features` from the rules now carries the full ranking feature vector (`pow_ml.features.rank.RANK_FEATURE_NAMES`, 13 values, in order): the four match features (`skill_coverage`, `difficulty_fit`, `interest_fit`, `availability_fit`, unchanged) plus `matched_ratio`, `max_tech_level`, `difficulty_gap`, `effort_over_availability`, `log_compensation`, `n_technologies`, `accepted_count`, `submitted_count`, `quiz_pass_rate` (−1 when unknown). No schema class changed; `match_impression.feature_snapshot` stays a `dict[str, float]`.
+- Artifacts written with `feature_schema_version = 1` are refused by `load_all` (none exist outside local synthetic runs).
+
+### Migration notes for the app (`pow`)
+- No code change: the app already logs `item.features` as `feature_snapshot`. After pinning v0.8.0, new impressions carry the 13 ranking features, measured when the list is shown. Impressions logged before the pin have only the four match features; pow-rank training leaves them out and reports how many (`dropped_old_schema`).
+- Pin `v0.8.0` (CI `ref` + `backend/uv.lock --locked`) as soon as possible, so real impressions become usable for Gate B.
+
+### Added
+- `features/rank.py`: the single ranking feature definition (no demographic inputs) and `rules_score` (the rules baseline recomputed from a logged vector). The rules weights moved to `features/match.py` (`RULES_WEIGHTS`).
+- `data/ranking.py`: training rows from the synthetic generator, or from a snapshot (`events_event` impressions + `challenges_application`), with labels 0 shown … 3 accepted. Only applications made at or after the impression count.
+- `models/rank.py`: `RankModel` (LightGBM `LGBMRanker`, lambdarank, grouped by session, early stopping on the validation period), save/load, and a monotone `[0, 1]` score map.
+- `evaluate.py`: per-session NDCG@k and average precision (`ranking_metrics`).
+- `scripts/train_rank.py`: session time split, optional Optuna tuning on the validation period, test-period NDCG@5 and MAP for model and rules with paired bootstrap CIs; writes a local artifact flagged `synthetic`.
+- Serving: `ModelPredictor.rank` uses a loaded pow-rank model to reorder eligible items (rules keep eligibility, reasons and missing skills; ineligible items stay last); any model error falls back to rules with a logged reason. Recruiter candidate ranking stays on rules. Synthetic artifacts are still refused, so nothing is served before Gate B.
+
+### Measured (synthetic only, not POW users)
+- `scripts/train_rank.py --synthetic-seed 0` (400 engineers, 400 sessions, 60 test sessions, default parameters): NDCG@5 model 0.535 vs rules 0.549, paired 95% CI of the gain [−0.050, +0.021]; MAP model 0.556 vs rules 0.555, CI [−0.018, +0.020]. pow-rank does **not** beat rules on synthetic data. Expected: the generator's labels come from almost the same signal the rules score. Gate B decides on real data.
+
+### Dependencies
+- `lightgbm>=4.7` (uses the `eval_X`/`eval_y` API).
+
 ## v0.7.1 — Extractor uses the app's Django table names (contract request #7)
 
 ### Changed

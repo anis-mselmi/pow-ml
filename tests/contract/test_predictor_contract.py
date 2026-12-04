@@ -107,9 +107,10 @@ def test_predictor_result_is_serialisable(predictor: PredictorProtocol) -> None:
 
 def test_match_items_carry_the_feature_vector(predictor: PredictorProtocol) -> None:
     from pow_ml.features.match import FEATURE_NAMES
+    from pow_ml.features.rank import RANK_FEATURE_NAMES
 
     result = predictor.rank(_engineers()[0], _challenges())
     for item in result.items:
         assert item.features is not None
-        assert set(item.features) == set(FEATURE_NAMES)
-        assert all(0.0 <= value <= 1.0 for value in item.features.values())
+        assert list(item.features) == list(RANK_FEATURE_NAMES)
+        assert all(0.0 <= item.features[name] <= 1.0 for name in FEATURE_NAMES)

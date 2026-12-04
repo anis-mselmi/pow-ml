@@ -21,11 +21,11 @@ def test_no_revisions_means_every_component_uses_rules(tmp_path: Path) -> None:
         assert status.reason == "no revision configured"
 
 
-def test_rank_and_score_are_gated_even_with_a_revision(tmp_path: Path) -> None:
+def test_score_is_gated_and_a_missing_rank_artifact_falls_back(tmp_path: Path) -> None:
     predictor = load_all({**_all_none(), "rank": "v1", "score": "v1"}, tmp_path)
-    assert "release gate" in predictor.components["rank"].reason
     assert "release gate" in predictor.components["score"].reason
     assert predictor.components["rank"].source == "rules"
+    assert predictor.components["rank"].enabled is False
 
 
 def test_missing_local_artifact_with_no_token_is_skipped_with_reason(tmp_path: Path) -> None:

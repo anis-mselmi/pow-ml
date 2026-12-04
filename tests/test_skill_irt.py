@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from pow_ml import FEATURE_SCHEMA_VERSION
 from pow_ml.artifacts import ArtifactMetadata, read_metadata, write_metadata
 from pow_ml.data.splits import time_split
 from pow_ml.data.synthetic import generate
@@ -105,7 +106,7 @@ def test_metadata_round_trip_flags_synthetic(tmp_path: Path) -> None:
     write_metadata(tmp_path, meta)
     loaded = read_metadata(tmp_path)
     assert loaded.synthetic is True
-    assert loaded.feature_schema_version == 1
+    assert loaded.feature_schema_version == FEATURE_SCHEMA_VERSION
     assert loaded.metrics == {"irt_log_loss": 0.5}
 
 

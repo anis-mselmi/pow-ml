@@ -3,7 +3,8 @@ from datetime import UTC, datetime
 
 from pow_ml import FEATURE_SCHEMA_VERSION, __version__
 from pow_ml.features.common import normalise
-from pow_ml.features.match import FEATURE_NAMES, MatchFeatures, match_features
+from pow_ml.features.match import RULES_WEIGHTS, MatchFeatures, match_features
+from pow_ml.features.rank import rank_features
 from pow_ml.schemas import (
     ChallengeIn,
     EngineerIn,
@@ -16,12 +17,7 @@ from pow_ml.schemas import (
 )
 
 RULES_MODEL_VERSION = "rules-1"
-WEIGHTS: dict[str, float] = {
-    "skill_coverage": 0.55,
-    "difficulty_fit": 0.15,
-    "interest_fit": 0.15,
-    "availability_fit": 0.15,
-}
+WEIGHTS: dict[str, float] = RULES_WEIGHTS
 SKILL_PRIOR = 0.5
 SKILL_PRIOR_STRENGTH = 2.0
 SCORE_DECIMALS = 4
@@ -83,8 +79,8 @@ def _reasons(features: MatchFeatures, engineer: EngineerIn, challenge: Challenge
     return reasons
 
 
-def _feature_dict(features: MatchFeatures) -> dict[str, float]:
-    return dict(zip(FEATURE_NAMES, features.as_vector(), strict=True))
+def _feature_dict(engineer: EngineerIn, challenge: ChallengeIn, features: MatchFeatures) -> dict[str, float]:
+    return rank_features(engineer, challenge, features)
 
 
 def _sorted(items: list[MatchOut]) -> list[MatchOut]:
@@ -108,7 +104,7 @@ class RulesPredictor:
                     eligible=blocked is None,
                     reasons=_reasons(features, engineer, challenge, blocked),
                     missing_skills=features.missing,
-                    features=_feature_dict(features),
+                    features=_feature_dict(engineer, challenge, features),
                 )
             )
         return RankResult(items=_sorted(items), source="rules", model_version=RULES_MODEL_VERSION)
@@ -126,7 +122,7 @@ class RulesPredictor:
                     eligible=blocked is None,
                     reasons=_reasons(features, engineer, challenge, blocked),
                     missing_skills=features.missing,
-                    features=_feature_dict(features),
+                    features=_feature_dict(engineer, challenge, features),
                 )
             )
         return RankResult(items=_sorted(items), source="rules", model_version=RULES_MODEL_VERSION)

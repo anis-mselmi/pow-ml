@@ -4,6 +4,12 @@ from pow_ml.features.common import ALIAS_DISCOUNT, LEVEL_WEIGHT, SKILL_ALIASES, 
 from pow_ml.schemas import ChallengeIn, EngineerIn, SkillIn
 
 FEATURE_NAMES: tuple[str, ...] = ("skill_coverage", "difficulty_fit", "interest_fit", "availability_fit")
+RULES_WEIGHTS: dict[str, float] = {
+    "skill_coverage": 0.55,
+    "difficulty_fit": 0.15,
+    "interest_fit": 0.15,
+    "availability_fit": 0.15,
+}
 
 DIFFICULTY_FIT: tuple[float, ...] = (1.0, 0.7, 0.35, 0.1, 0.0)
 NEUTRAL_DIFFICULTY_FIT = 0.5

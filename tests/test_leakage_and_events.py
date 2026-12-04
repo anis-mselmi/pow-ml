@@ -6,6 +6,7 @@ from pydantic import BaseModel, ValidationError
 from pow_ml import FEATURE_SCHEMA_VERSION, __version__
 from pow_ml.events import PAYLOAD_MODELS, Event, EventType, validate_payload
 from pow_ml.features.match import FEATURE_NAMES, match_features
+from pow_ml.features.rank import RANK_FEATURE_NAMES
 from pow_ml.rules import RulesPredictor
 from pow_ml.schemas import ChallengeIn, EngineerIn, SubmissionIn
 from tests.factories import NOW, challenge, engineer, skill
@@ -41,7 +42,7 @@ def test_no_demographic_field_exists_in_input_or_event_schemas() -> None:
 
 
 def test_no_demographic_feature_exists() -> None:
-    assert not {n.casefold() for n in FEATURE_NAMES} & DEMOGRAPHIC_FIELDS
+    assert not {n.casefold() for n in (*FEATURE_NAMES, *RANK_FEATURE_NAMES)} & DEMOGRAPHIC_FIELDS
 
 
 @pytest.mark.parametrize("field", ["location", "fullName", "gender", "university", "bio", "photo"])
@@ -111,4 +112,4 @@ def test_package_exposes_version_and_feature_schema() -> None:
 
     project = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
     assert __version__ == project["project"]["version"]
-    assert FEATURE_SCHEMA_VERSION == 1
+    assert FEATURE_SCHEMA_VERSION == 2

@@ -26,6 +26,7 @@ from pow_ml.schemas import (
 
 if TYPE_CHECKING:
     from pow_ml.models.embed import EmbedModel
+    from pow_ml.models.rank import RankModel
     from pow_ml.models.skill_irt import SkillIRT
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ COMPONENTS: tuple[str, ...] = ("skill", "embed", "rank", "score")
 MODEL_NAMES: dict[str, str] = {"skill": "pow-skill", "embed": "pow-embed", "rank": "pow-rank", "score": "pow-score"}
 EMBED_BASE_REVISION = "pow-embed-base"
 HUB_OWNER = "anis-mselmi"
-GATED_COMPONENTS = frozenset({"rank", "score"})
+GATED_COMPONENTS = frozenset({"score"})
 
 
 @dataclass(frozen=True)
@@ -142,6 +143,10 @@ def _instantiate(name: str, directory: Path, model_version: str) -> Any:
         from pow_ml.models.embed import EmbedModel
 
         return EmbedModel.load(directory / "model", model_version)
+    if name == "rank":
+        from pow_ml.models.rank import RankModel
+
+        return RankModel.load(directory)
     raise ValueError(f"no loader for {name}")
 
 
@@ -162,6 +167,7 @@ def load_all(revisions: dict[str, str | None], cache_dir: Path, hub_token: str |
         skill=models["skill"],
         embed=models["embed"],
         statuses=statuses,
+        rank=models["rank"],
     )
 
 
@@ -189,10 +195,12 @@ class ModelPredictor:
         skill: "SkillIRT | None",
         embed: "EmbedModel | None",
         statuses: dict[str, ComponentStatus],
+        rank: "RankModel | None" = None,
     ) -> None:
         self._rules = rules
         self._skill = skill
         self._embed = embed
+        self._rank = rank
         self._statuses = dict(statuses)
         self._lock = threading.Lock()
 
@@ -201,7 +209,30 @@ class ModelPredictor:
         return dict(self._statuses)
 
     def rank(self, engineer: EngineerIn, challenges: list[ChallengeIn]) -> RankResult:
-        return self._rules.rank(engineer, challenges)
+        """Rules decide eligibility, reasons and missing skills; pow-rank, when served, reorders eligible items."""
+        result = self._rules.rank(engineer, challenges)
+        if self._rank is None:
+            return result
+        eligible = [item for item in result.items if item.eligible and item.features is not None]
+        if not eligible:
+            return result
+        try:
+            from pow_ml.features.rank import vector
+            from pow_ml.models.rank import to_unit_score
+
+            matrix = np.asarray([vector(item.features or {}) for item in eligible])
+            with self._lock:
+                scores = to_unit_score(self._rank.predict(matrix))
+        except Exception as exc:
+            logger.warning("rank model failed for engineer %s, rules used: %s", engineer.id, exc)
+            return result
+        rescored = {item.id: round(float(score), 4) for item, score in zip(eligible, scores, strict=True)}
+        items = [
+            item.model_copy(update={"score": rescored[item.id]}) if item.id in rescored else item
+            for item in result.items
+        ]
+        items.sort(key=lambda m: (not m.eligible, -m.score, m.id))
+        return RankResult(items=items, source="model", model_version=self._statuses["rank"].model_version)
 
     def rank_candidates(self, challenge: ChallengeIn, engineers: list[EngineerIn]) -> RankResult:
         return self._rules.rank_candidates(challenge, engineers)
