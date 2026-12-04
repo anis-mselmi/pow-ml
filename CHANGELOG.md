@@ -39,6 +39,17 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.8.3 — Fix release for v0.8.2
+
+### Contract changes
+- None.
+
+### Fixed
+- Core CI job: mypy now treats `transformers` as untyped (the core job installs no serve extra). Code is the same as `v0.8.2`.
+
+### Known defects
+- `v0.8.2`: core CI job fails mypy (see above). Pin `v0.8.3` instead.
+
 ## v0.8.2 — pow-score (Gate A, synthetic only)
 
 ### Contract changes
