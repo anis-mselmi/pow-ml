@@ -39,6 +39,15 @@ All notable changes to `pow-ml` are recorded here. Contract changes are listed u
 ### Tests
 - 55 tests total; 12 new for this phase (determinism, synthetic flag, label hierarchy, split ordering, session integrity, checksum tamper detection, SQLite extraction).
 
+## v0.4.1 — Core mypy fix and fine-tune test
+
+### Fixed
+- `v0.4.0` fails mypy in the core CI job: `_Triplets` subclassed torch's `Dataset`, which is `Any` without torch installed. The dataset is now a plain class passed through an `Any` variable. Use `v0.4.1`; `v0.4.0` stays as published.
+- Verified on a fresh clone of `v0.4.0`: full install 71 passed (coverage 95.4%); core install mypy failed (fixed here) and 43 passed.
+
+### Tests
+- New serve-marked test runs a real fine-tune (MNRL) and checks that the embeddings change. It needed more than one step: with a single step the warmup schedule keeps the learning rate near zero and the weights barely move.
+
 ## v0.4.0 — pow-embed (base model, fine-tuning gated)
 
 ### Added

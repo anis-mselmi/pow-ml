@@ -8,7 +8,7 @@ import pandas as pd
 import torch
 from sentence_transformers import InputExample, SentenceTransformer
 from sentence_transformers.losses import MultipleNegativesRankingLoss
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader
 
 from pow_ml.features.match import challenge_text, profile_text
 
@@ -16,7 +16,7 @@ MODEL_BASE = "intfloat/multilingual-e5-small"
 BASE_VERSION = "pow-embed-base"
 
 
-class _Triplets(Dataset[InputExample]):
+class _Triplets:
     def __init__(self, triplets: list[tuple[str, str, str]]) -> None:
         self._examples = [InputExample(texts=list(t)) for t in triplets]
 
@@ -127,8 +127,9 @@ class EmbedModel:
     ) -> None:
         torch.manual_seed(seed)
         self._freeze_token_embeddings()
+        dataset: Any = _Triplets(triplets)
         loader: DataLoader[InputExample] = DataLoader(
-            _Triplets(triplets),
+            dataset,
             shuffle=True,
             batch_size=batch_size,
             generator=torch.Generator().manual_seed(seed),

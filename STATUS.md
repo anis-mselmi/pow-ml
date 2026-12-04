@@ -1,7 +1,7 @@
 # pow-ml — Status
 
 **Current phase:** Phase 4 complete (`pow-embed`: base model; fine-tune not shown to help, so not published).
-**Released version:** `v0.4.0` (use this. `v0.3.0` is missing `pow_ml/models/skill_irt.py`; `v0.3.1` fails mypy in the core CI job; `v0.3.2` fails `uv sync --locked`). The app's `v2` backend is pinned to `v0.3.0` and must be moved to `v0.3.3`.
+**Released version:** `v0.4.1` (use this; `v0.4.0` fails mypy in the core CI job. `v0.3.0` is missing `pow_ml/models/skill_irt.py`; `v0.3.1` fails mypy in the core CI job; `v0.3.2` fails `uv sync --locked`). The app's `v2` backend is pinned to `v0.3.0` and must be moved to `v0.3.3`.
 
 ## What works (committed)
 - Contract: `pow_ml/schemas.py`, `pow_ml/interface.py`, `pow_ml/events.py`.

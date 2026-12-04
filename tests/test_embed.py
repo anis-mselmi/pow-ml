@@ -113,3 +113,19 @@ def test_paired_bootstrap_rejects_mismatched_arrays() -> None:
 
     with pytest.raises(ValueError):
         paired_bootstrap_ci(np.zeros(3), np.zeros(4))
+
+
+@pytest.mark.serve
+def test_fine_tune_smoke_runs_and_changes_embeddings() -> None:
+    pytest.importorskip("sentence_transformers")
+    model = EmbedModel()
+    probe = ["query: backend engineer with spring boot"]
+    before = model.encode(probe)
+    triplets = [
+        ("query: backend engineer", "passage: spring boot api", "passage: figma dashboard design"),
+        ("query: frontend engineer", "passage: react auth flow", "passage: java batch job"),
+    ]
+    model.fit(triplets * 4, epochs=2, batch_size=2, learning_rate=1e-4, seed=0)
+    after = model.encode(probe)
+    assert after.shape == before.shape
+    assert not np.allclose(before, after)
